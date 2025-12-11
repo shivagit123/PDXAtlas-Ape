@@ -23,9 +23,11 @@ Ensure the following are installed:
 ### Ubuntu 24.04 Setup Notes
 
 ``` bash
-sudo apt install -y python3.12-dev
+sudo apt install -y python3.12-dev python3.12-venv
 sudo apt install -y mysql-server mysql-client default-libmysqlclient-dev build-essential pkg-config
-sudo mysql_secure_installation
+sudo mysql_secure_installation (for securing mysqldb setup including remote access if required!)
+sudo mysql
+create database 'mockdb' & setup user and privileges
 ```
 
 ### Ubuntu 22.04.5 -- Python 3.12 Install
@@ -60,7 +62,7 @@ python3.12 -m venv venv
 source venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
-mysql -u root -p < database_setup/mockdb_data_dump.sql
+mysql -u <mockuser> -p < database_setup/mockdb_data_dump.sql
 python deployment/setup_environment.py
 python manage.py makemigrations
 python manage.py migrate
