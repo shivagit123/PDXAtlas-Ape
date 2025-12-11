@@ -69,12 +69,12 @@ python manage.py runserver
 
 ## 📚 Documentation
 
--   **LOCAL_SETUP.md(LOCAL_SETUP.md)**
--   **TESTING.md(TESTING.md)**
--   **Troubleshooting.md(Troubleshooting.md)**
--   **deployment/README.md(deployment/README.md)**
--   **deployment/QUICK_DEPLOY.md(deployment/QUICK_DEPLOY.md)**
--   **database_setup/README.md(database_setup/README.md)**
+-   **[LOCAL_SETUP.md](LOCAL_SETUP.md)**
+-   **[TESTING.md](TESTING.md)**
+-   **[Troubleshooting.md](Troubleshooting.md)**
+-   **[deployment/README.md](deployment/README.md)**
+-   **[deployment/QUICK_DEPLOY.md](deployment/QUICK_DEPLOY.md)**
+-   **[database_setup/README.md](database_setup/README.md)**
 
 ## 🧪 Testing
 
