@@ -1,0 +1,153 @@
+/* Universal font-family rule to ensure Arial everywhere */
+* {
+    font-family: Arial, sans-serif !important;
+}
+
+/* Override jQuery UI default fonts (loaded from CDN) */
+.ui-widget,
+.ui-widget *,
+.ui-widget input,
+.ui-widget select,
+.ui-widget textarea,
+.ui-widget button,
+.ui-dialog,
+.ui-dialog *,
+.ui-autocomplete,
+.ui-autocomplete *,
+.ui-datepicker,
+.ui-datepicker * {
+    font-family: Arial, sans-serif !important;
+}
+
+body,button, h1,h2,h3,h4,h5,h6, p, div, span, a, li, td, th, label, input, select, textarea{
+    font-family: Arial;
+    color:black;   
+}
+
+/* Explicit rule for aboutCite class */
+.aboutCite {
+    font-family: Arial !important;
+}
+#right {
+    position: absolute;
+    right: 0px;
+    width: 300px;
+    border-color: #fff;
+    padding: 10px;
+}
+.carousel-pics-title{
+   text-align: center;
+   font-weight:bold;
+
+}
+
+.carousel-inner {
+    position: relative;
+    width:100%;
+    height:500px; 
+    overflow: hidden;
+    border:outset 5px #bad5fd;
+    display:inline-block;
+    padding:50px 100px 90px 100px;
+}
+
+.carousel-inner img{
+    height:400px;
+    width:100%;
+    display:block;
+}
+
+.carousel-control-prev-icon,
+.carousel-control-next-icon {
+    height: 100px;
+    width: 100px;
+    outline: black;
+    background-size: 100%, 100%;
+    background-image: none;
+}
+.carousel-control-next-icon:after
+{
+content: '>';
+font-size: 55px;
+color: #3386ff;
+}
+
+.carousel-control-prev-icon:after {
+content: '<';
+font-size: 55px;
+color: #3386ff;
+
+}
+
+/*! 
+    The carousel bar 
+!*/
+.test2 li{
+    width:30px;
+    height:5px;
+    border: 1px solid transparent;
+    background-color:#3386ff;
+    border-radius:2px;
+}
+.test2 .active{
+    width: 30px;
+    height:5px;
+    border: 1px outset transparent;
+    background-color:#fff;
+    border-radius:2px;   
+}
+
+
+
+
+#carouselExampleIndicators{
+    width:100%
+}
+
+/* nave bar
+*/
+.nav-text.disabled{
+    
+    color: red;
+    pointer-events: none;
+    cursor: default;
+    
+}
+.tooltip {
+  position: relative;
+  display: inline-block;
+  border-bottom: 1px dotted black;
+}
+
+.tooltip .tooltiptext {
+  visibility: hidden;
+  width: 120px;
+  background-color: #555;
+  color: #fff;
+  text-align: center;
+  border-radius: 6px;
+  padding: 5px 0;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%;
+  left: 50%;
+  margin-left: -60px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.tooltip .tooltiptext::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 5px;
+  border-style: solid;
+  border-color: #555 transparent transparent transparent;
+}
+
+.tooltip:hover .tooltiptext {
+  visibility: visible;
+  opacity: 1;
+}

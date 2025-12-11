@@ -1,0 +1,6 @@
+.table-container {
+    position: relative;
+    overflow-x: scroll;
+    display: block;
+}
+

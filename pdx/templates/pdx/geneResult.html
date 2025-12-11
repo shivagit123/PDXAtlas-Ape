@@ -1,0 +1,473 @@
+{% extends 'right.html' %}
+{% load render_table from django_tables2 %}
+{% load crispy_forms_tags %}
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+{% load django_tables2 %}
+{% load static %}
+
+
+{% block content %}
+
+<style>
+
+    table tbody, th, td{
+        border:  2px solid #3385ff54;
+    }
+    table thead{
+        background-color: #3385ff54;
+    }
+    table tbody tr:nth-child(odd) {
+    background-color: #3385ff27 ;
+    }
+
+    table tbody tr:nth-child(even) {
+    background-color: #3385ff54;
+    }
+</style>                   
+
+<style>
+    .indicative-message {
+        background-color: #f7f7f7; 
+        padding: 8px; /* padding around the message */
+        font-weight: normal; 
+        text-align: left;
+    }
+</style>
+
+
+
+<br>
+
+<div id="return_window" >
+    <a class="btn btn-outline-primary" href="{% url 'search_by_gene' %}">Return Search</a>
+               
+</div>
+
+<br>
+
+<div class="bs-example" >
+    <ul class="nav nav-tabs" id="myTab">
+        <li class="nav-item" >
+            <a href="#gene" class="nav-link {% if not active_tab or active_tab == 'gene' %}active{% endif %}" data-toggle="tab">Gene Info</a>
+        </li>
+        <li class="nav-item" {% if mutations_table is  None %} style="display:none" {% endif %}>
+            <a href="#mutations" class="nav-link {% if active_tab == 'mutations' %}active{% endif %}" data-toggle="tab">Mutations</a>
+        </li>
+        <li class="nav-item"  >
+            <a href="#cnvs" class="nav-link {% if active_tab == 'cnvs' %}active{% endif %}" data-toggle="tab" id="cnv-tab">CNVs</a>
+        </li>
+        <li class="nav-item" role="presentation" {% if gene_str is  None %} style="display:none" {% endif %}>
+            <a class="nav-link {% if active_tab == 'expression' %}active{% endif %}" id="expression-tab" data-toggle="tab" href="#expression" type="button" role="tab" aria-controls="expression" aria-selected="{% if active_tab == 'expression' %}true{% else %}false{% endif %}">Gene expression</a>
+        </li>
+    </ul>
+    <div class="tab-content" id="myTabContent">
+        <div id="gene" class="tab-pane fade {% if not active_tab or active_tab == 'gene' %}show active{% endif %}" role="tabpanel">
+            <br>
+            {% for gene in gene_info %}
+            <h3><b>{{ gene.gene_desc|capfirst}}</b></h3>
+            {% endfor %}
+            <div class="row">
+                <div class="col-6 md ">
+                    <table class="table tbody text-nowrap " >
+                        
+                        {% for gene in gene_info %}
+                        <tr>
+                            <th>Gene ID</th>
+                            <td> <a href=  https://www.ncbi.nlm.nih.gov/gene/{{gene.entrez_id}}>{{gene.entrez_id}}</a></td>
+                        </tr>
+                        <tr>
+                            <th>Gene Synonyms</th>
+                            <td>{{gene.synonyms}}</td>
+                        </tr>
+
+                        <tr>
+                            <th>Chromosome Location </th>
+                            <td>{{gene.locus}}</td>
+                        </tr>
+
+                        <tr>
+                            <th>Gene Type </th>
+                            <td>{{gene.gene_type}}</td>
+                        </tr>
+                        <tr>
+                            <th>External Links  </th>
+                            <td> <a href='https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/HGNC:{{gene.hgnc_id}}'> HGNC: {{gene.hgnc_id}}</a> <br>
+                                <a href='http://www.ensembl.org/id/ENSG00000169083:{{gene.ensembl_gene_id}}'> Ensembl:{{gene.ensembl_gene_id}} </a> <br>
+                                
+                                <a href='https://www.ncbi.nlm.nih.gov/omim/{{gene.omim_id}}'>MIM:{{gene.omim_id}}</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Organism</th>
+                            <td>Homo sapiens </td>
+                        </tr>
+                
+                        {% endfor %}
+        
+                    </table>
+
+                    <table class="table tbody text-nowrap " >
+                        
+                        <tr>
+                            <th>GO (Biological Process)</th>
+                        </tr>
+                        {% for go_process in go_process%}
+                        <tr>
+                            
+                            <td>{{go_process}}</td>
+                            
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        
+
+
+        <div id="mutations" class="tab-pane fade {% if active_tab == 'mutations' %}show active{% endif %}" role="tabpanel">
+            {% if mutations_table.rows|length != 0 %}
+            <br> 
+
+            {% if show_mut_heatmap == False %}
+            <p></p>
+        
+            {% else %}
+            <div class="row">
+                <div class="indicative-message" style="color: #3987fca3; font-size: 16px;">
+                    This heatmap displays the mutations of curated sequence variants.
+                </div>
+
+                <!-- Download Icon-->
+                    
+                <a href="{% static 'pics/GeneId_mutation.png' %} " download>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                        <path d="M16 8l-4 4-4-4h3v-6h2v6h3z"/>
+                        <path d="M0 0h24v24h-24z" fill="none"/>
+                    </svg>
+                    Download
+                </a>
+                <!-- Mut Plot-->
+                <img src = "{% static 'pics/GeneId_mutation.png' %} "   alt="The Mut plot is not shown" style="max-width: 70%; height: auto;">
+                
+
+            </div>
+        
+            {% endif %}
+                
+                
+
+                <br>
+                <a class="btn btn-outline-primary" href="{% querystring '_exportmutations'='csv' %}">Download CSV</a>&nbsp;
+                <a class="btn btn-outline-primary" href="{% querystring '_exportmutations'='xlsx' %}">Download XLSX</a>
+                <br>
+                <br>   
+
+                <div class="row">
+                    <div class = 'col-11 md'>
+
+                        <div class="indicative-message">
+                            <h5  style="color: #0f4392dd;">Curated Sequence Variants Table</h5>
+                            <h6  style="color: #3987fca3; font-size: 16px;">To sort by a non-default column -- Click the selected header, and then navigate back to this page.</h6>
+    
+                        </div>
+                          {% render_table mutations_table %} 
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                    No Information in Mutations Table<br>
+                </div>
+            {% endif %}
+        </div>
+
+        <div id="cnvs" class="tab-pane fade {% if active_tab == 'cnvs' %}show active{% endif %}" role="tabpanel">
+            {% if cnv_table.rows|length != 0 %}
+            <br>
+            <div class="row">  
+                {% if cnv_heatmap %} 
+                <div class = 'col-11 md'>
+                    <div class="indicative-message" style="color: #3987fca3; font-size: 16px;">
+                        This heatmap displays the call type of curated CNVs in the presented samples.
+                    </div>
+                    
+                        {{cnv_heatmap| safe}} 
+                </div>
+                {% endif %}
+                {% if cnv_heatmap_2 %}
+                <div class = 'col-11 md'>
+                    <div class="indicative-message" style="color: #3987fca3; font-size: 16px;">
+                        This heatmap displays the call type of CNVs in commonly occurred samples.
+                    </div>
+                    {{cnv_heatmap_2| safe}} 
+                </div>
+                {% endif %}
+            </div>   
+            
+
+            <br>
+            <a class="btn btn-outline-primary" href="{% querystring '_exportcnv'='csv' %}">Download CSV</a>&nbsp;
+            <a class="btn btn-outline-primary" href="{% querystring '_exportcnv'='xlsx' %}">Download XLSX</a>
+                        
+            <div class="row">
+                <div class = 'col-11 md'>
+
+                    <div class="indicative-message">
+                        <h5  style="color: #0f4392dd;">Curated CNVs Table</h5>
+                        <h6  style="color: #3987fca3; font-size: 16px;">To sort by a non-default column -- Click the selected header, and then navigate back to this page.</h6>
+
+                    </div>
+                    {% render_table cnv_table %} 
+                    <p>Total Rows: {{ cnv_table.rows|length }}</p>
+                </div>    
+            </div>
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                No Information in CNV Table<br>
+            </div>
+            {% endif %}
+            
+        </div>
+
+        <div class="tab-pane fade {% if active_tab == 'expression' %}show active{% endif %}" id="expression" role="tabpanel" aria-labelledby="expression-tab">
+            <br>
+            {% if no_expression|length != 0 %}
+                <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                {{ no_expression }} <br>
+                </div>
+            {% else %}
+                <h3><b>  Expression profile of ' {{gene_str}} '</b></h3>
+                <div class="row">
+                    <div class = 'col-8 md border'>
+                        {{fig_expression| safe}} 
+                    </div>
+                </div> 
+            {% endif %} 
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Wait for jQuery to be available
+    (function() {
+        function initTabs() {
+            if (typeof jQuery === 'undefined') {
+                setTimeout(initTabs, 50);
+                return;
+            }
+            
+            var $ = jQuery;
+            
+            $(document).ready(function() {
+                // Store active tab in localStorage when tab is shown
+                $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+                    var tabHref = $(this).attr('href');
+                    localStorage.setItem('lastTab', tabHref);
+                });
+                
+                // Function to get URL parameter
+                function getURLParameter(name) {
+                    var urlParams = new URLSearchParams(window.location.search);
+                    return urlParams.get(name);
+                }
+                
+                // Restore tab on page load - only if active_tab is in URL
+                // For new searches (no active_tab), show default tab
+                var activeTabParam = getURLParameter('active_tab');
+                var tabToShow = null;
+                
+                if (activeTabParam) {
+                    // Only restore if active_tab is explicitly in URL
+                    tabToShow = '#' + activeTabParam;
+                    // Also save to localStorage for future use
+                    localStorage.setItem('lastTab', tabToShow);
+                    
+                    // Debug: log tab restoration
+                    console.log('Restoring tab from URL parameter:', activeTabParam, '->', tabToShow);
+                    
+                    // Check if the tab is already active in HTML (set by server-side template)
+                    var $targetTab = $('a[href="' + tabToShow + '"]');
+                    var $targetPane = $(tabToShow);
+                    
+                    // Debug: log tab elements found
+                    console.log('Target tab element found:', $targetTab.length, 'Target pane found:', $targetPane.length);
+                    
+                    // Always switch to the tab specified in URL, unless it's the default tab
+                    if (tabToShow && tabToShow !== '#gene') {
+                        // Check if tab needs to be switched
+                        var needsSwitch = false;
+                        if ($targetTab.length === 0 || $targetPane.length === 0) {
+                            console.warn('Tab elements not found for:', tabToShow);
+                        } else if (!$targetTab.hasClass('active') || !$targetPane.hasClass('active')) {
+                            needsSwitch = true;
+                        }
+                        
+                        if (needsSwitch) {
+                            // Remove active class from all tabs and panes first
+                            $('.nav-link.active').removeClass('active').attr('aria-selected', 'false');
+                            $('.tab-pane.active').removeClass('active show');
+                            
+                            // Activate the target tab
+                            $targetTab.addClass('active').attr('aria-selected', 'true');
+                            $targetPane.addClass('active show');
+                            
+                            console.log('Switched to tab:', tabToShow);
+                        } else {
+                            console.log('Tab already active:', tabToShow);
+                        }
+                    } else {
+                        console.log('Tab is default tab (#gene), skipping switch');
+                    }
+                }
+                // If no active_tab in URL, don't restore from localStorage
+                // This ensures new searches show the default tab
+                
+                // Function to intercept sort link clicks
+                function setupSortLinkInterceptor() {
+                    // Remove any existing handlers to avoid duplicates
+                    $(document).off('click.sortTab', 'a[href*="sort"]');
+                    
+                    // Intercept clicks on sort links to preserve active tab
+                    $(document).on('click.sortTab', 'a[href*="sort"]', function(e) {
+                        var href = $(this).attr('href');
+                        if (!href) {
+                            return true; // Allow normal navigation
+                        }
+                        
+                        // Find which tab-pane contains this link
+                        var activeTab = null;
+                        var $clickedLink = $(this);
+                        
+                        // Method 1: Check the currently visible/active tab-pane FIRST (most reliable)
+                        var $activePane = $('.tab-pane.active.show');
+                        if ($activePane.length && $activePane.attr('id')) {
+                            activeTab = '#' + $activePane.attr('id');
+                            console.log('Method 1: Found active tab-pane:', activeTab);
+                        }
+                        
+                        // Method 2: If not found, check active nav-link
+                        if (!activeTab) {
+                            var $activeTabLink = $('.nav-link.active[data-toggle="tab"]');
+                            if ($activeTabLink.length) {
+                                activeTab = $activeTabLink.attr('href');
+                                console.log('Method 2: Found active nav-link:', activeTab);
+                            }
+                        }
+                        
+                        // Method 3: Traverse up the DOM to find the containing tab-pane
+                        if (!activeTab) {
+                            var $parentPane = $clickedLink.closest('.tab-pane');
+                            if ($parentPane.length && $parentPane.attr('id')) {
+                                activeTab = '#' + $parentPane.attr('id');
+                                console.log('Method 3: Found parent tab-pane:', activeTab);
+                            }
+                        }
+                        
+                        // Method 4: Check all tab-panes to see which one contains this link
+                        if (!activeTab) {
+                            var clickedElement = $clickedLink[0];
+                            $('.tab-pane').each(function() {
+                                var paneElement = this;
+                                if (paneElement.contains(clickedElement)) {
+                                    activeTab = '#' + $(paneElement).attr('id');
+                                    console.log('Method 4: Found containing tab-pane:', activeTab);
+                                    return false; // break the loop
+                                }
+                            });
+                        }
+                        
+                        // Method 5: Last resort - check localStorage (but only if we're not on a new search)
+                        if (!activeTab && getURLParameter('active_tab')) {
+                            activeTab = localStorage.getItem('lastTab');
+                            console.log('Method 5: Using localStorage:', activeTab);
+                        }
+                        
+                        // If we still don't have a tab, don't intercept
+                        if (!activeTab) {
+                            console.warn('Could not detect active tab for sort link, allowing default behavior');
+                            return true;
+                        }
+                        
+                        // Always intercept if we have a tab
+                        e.preventDefault();
+                        e.stopPropagation();
+                        e.stopImmediatePropagation();
+                        
+                        // Build new URL with active_tab parameter
+                        var currentUrl = new URL(window.location.href);
+                        var tabId = activeTab.substring(1); // Remove the # symbol
+                        
+                        console.log('Intercepting sort link. Current active tab:', activeTab, 'Tab ID:', tabId);
+                        console.log('Original href:', href);
+                        
+                        // Parse the sort link href to extract query parameters
+                        var sortParams = new URLSearchParams();
+                        
+                        // Handle different href formats
+                        if (href.indexOf('?') === 0) {
+                            // Relative query string starting with ?
+                            sortParams = new URLSearchParams(href.substring(1));
+                        } else if (href.indexOf('?') !== -1) {
+                            // URL with query string
+                            var qIndex = href.indexOf('?');
+                            sortParams = new URLSearchParams(href.substring(qIndex + 1));
+                        } else {
+                            // Try to parse as full URL
+                            try {
+                                var url = new URL(href, window.location.origin);
+                                url.searchParams.forEach(function(value, key) {
+                                    sortParams.set(key, value);
+                                });
+                            } catch(e) {
+                                // If parsing fails, try to extract from path
+                                var pathParts = href.split('?');
+                                if (pathParts.length > 1) {
+                                    sortParams = new URLSearchParams(pathParts[1]);
+                                }
+                            }
+                        }
+                        
+                        // Merge sort parameters into current URL, but preserve active_tab
+                        sortParams.forEach(function(value, key) {
+                            // Don't overwrite active_tab if it exists in sort params
+                            if (key !== 'active_tab') {
+                                currentUrl.searchParams.set(key, value);
+                            }
+                        });
+                        
+                        // Always set active_tab to the detected tab
+                        currentUrl.searchParams.set('active_tab', tabId);
+                        
+                        // Debug: log the URL being navigated to
+                        var finalUrl = currentUrl.pathname + currentUrl.search;
+                        console.log('Navigating to URL with active_tab:', tabId);
+                        console.log('Final URL:', finalUrl);
+                        
+                        // Navigate
+                        window.location.href = finalUrl;
+                        return false;
+                    });
+                }
+                
+                // Setup interceptor immediately
+                setupSortLinkInterceptor();
+                
+                // Also setup after a delay to catch dynamically loaded tables
+                setTimeout(function() {
+                    setupSortLinkInterceptor();
+                }, 500);
+            });
+        }
+        
+        // Start initialization
+        initTabs();
+    })();
+</script>
+{% endblock %}
+
+        
+        

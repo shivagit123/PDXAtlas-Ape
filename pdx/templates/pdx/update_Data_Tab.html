@@ -1,0 +1,161 @@
+{% extends 'right.html' %}
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container">
+    <br>
+
+    <!-- Nav tabs -->
+    <ul class="nav nav-tabs">
+    <li class="nav-item">
+      <a class="nav-link active" data-toggle="tab" href="#home">Patient</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" data-toggle="tab" href="#menu1">Tumour details</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-toggle="tab" href="#menu3">Clinical details</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" data-toggle="tab" href="#menu2">PDX</a>
+    </li>
+    </ul>
+
+    <!-- Tab panes -->
+    <div class="tab-content">
+    <div class="tab-pane container active" id="home">
+        {% if message %}
+        <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+            {{ message }}
+        </div>
+  
+        <div id="return_window" >
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>         
+        </div>
+        {% else %}
+
+        <form method="post" action="">
+            {% csrf_token %}
+           <div class="row">
+            {% for field in form_patient %}
+                <div class="col-sm-6">
+                    {{ field|as_crispy_field }}
+                </div>
+            {% endfor %}
+            </div>
+            {% if bUpdate %}
+            <input type="submit" class="btn btn-outline-primary" value="Update">
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                This is standard dataset. No update option. 
+            </div>
+            {% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>  
+        </form>
+        {% endif %}
+
+    </div>
+    <div class="tab-pane container fade" id="menu1">  
+        {% if message %}
+        <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+            {{ message }}
+        </div>
+        <div id="return_window" >
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>         
+        </div>
+        {% else %}
+
+        <form method="post" action="">
+            {% csrf_token %}
+           <div class="row">
+            {% for field in form_sample %}
+                <div class="col-sm-6">
+                    {{ field|as_crispy_field }}
+                </div>
+            {% endfor %}
+            </div>
+            {% if bUpdate %}
+            <input type="submit" class="btn btn-outline-primary" value="Update">
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                This is standard dataset. No update option. 
+            </div>
+            {% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>  
+        </form>
+        {% endif %}
+    </div>
+    <div class="tab-pane container fade" id="menu3">  
+        {% if message %}
+        <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+            {{ message }}
+        </div>
+        <div id="return_window" >
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>         
+        </div>
+        {% else %}
+
+        <form method="post" action="">
+            {% csrf_token %}
+           <div class="row">
+            {% for field in form_clinical %}
+                <div class="col-sm-6">
+                    {{ field|as_crispy_field }}
+                </div>
+            {% endfor %}
+            </div>
+            {% if bUpdate %}
+            <input type="submit" class="btn btn-outline-primary" value="Update">
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                This is standard dataset. No update option. 
+            </div>
+            {% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>  
+        </form>
+        {% endif %}
+    </div>
+    <div class="tab-pane container fade" id="menu2">
+        {% if message %}
+        <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+            {{ message }}
+        </div>
+  
+        <div id="return_window" >
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>         
+        </div>
+        {% else %}
+
+        <form method="post" action="">
+            {% csrf_token %}
+           <div class="row">
+            {% for field in form_pdx %}
+                <div class="col-sm-6">
+                    {{ field|as_crispy_field }}
+                </div>
+            {% endfor %}
+            <h3>Biomarkers details </h3>
+            {% for field in form_pdxBio %}
+                <div class="col-sm-6">
+                    {{ field|as_crispy_field }}
+                </div>
+            {% endfor %}
+            </div>
+            {% if bUpdate %}
+            <input type="submit" class="btn btn-outline-primary" value="Update">
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                This is standard dataset. No update option. 
+            </div>
+            {% endif %}
+            <a class="btn btn-outline-primary" href="{% url 'browse_update_pdx' %}">Return </a>  
+        </form>
+        {% endif %}
+    </div>
+    </div>
+  </div>
+
+
+{% endblock %}
+

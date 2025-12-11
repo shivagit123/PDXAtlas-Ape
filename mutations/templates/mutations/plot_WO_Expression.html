@@ -1,0 +1,328 @@
+{% extends "right.html" %}
+{% load static %}
+{% block extra_head %}
+    
+{% endblock %}
+
+
+{% block content %}
+ <!--Based on the plot type, system will decide to show which dropdown menu-->
+ <!-- All jQuery scripts moved to bottom after jQuery loads -->
+
+<h1>Interactive Customisable Heatmap Plot</h1>
+<br/>
+
+<div class="row" >
+    <div class="col-8 ">
+        
+        <div id="sampleForm" style="opacity: 0; transition: opacity 0.3s ease-in-out;">
+            <div class="border" >
+                <form id= "sampleForm" method="post" name="removeSampleForm" action="{% url 'removeSampleWO' %}" onsubmit="return submitForm(event)" >
+                    {% csrf_token %}
+                    <input type="hidden" name="jsonData" id="jsonData" >      
+                    <input type="hidden" name="ar" id="ar" value="{{ annotations|safe }}">
+
+                    <!-- Loading indicator -->
+                    <div id="loadingIndicator" style="display: none; text-align: center; padding: 20px;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="sr-only">Loading...</span>
+                        </div>
+                        <div style="margin-top: 10px;">Processing your request...</div>
+                    </div>
+
+                    <div id="sampleForm">
+                        <br>
+                        <div class="row">
+                            <div class="col-6">
+                            <b>Remove a sample from the list</b><br/>
+                            <input type="text" name="removeSample" id="removeSample" placeholder="e.g. 156R">
+                            </div>
+                            <div class="col-6">
+                            <b>Add a sample to the list</b><br/>
+                            <input type="text" name="addSample" id="addSample" placeholder="e.g. 156R"> 
+                            </div>
+                        </div>
+                    </div>
+                    <div id="markersForm" style="display:none">
+                        <br>
+                        <div class="row">
+                            <div class="col-6">
+                                <b>Remove a PDX Marker from the list</b><br/>
+                                <select name="removeMarkers" id="removeMarkers">
+                                    <option value=''>Select a PDX Marker to be removed </option>
+                                {% for marker in currentMarkers %}          
+                                    <option value ="{{ marker }}">{{ marker }}</option>
+                                {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-6" >
+                                <b>Add a PDX Marker from the list</b><br/>
+                                <select name="addMarkers" id="addMarkers">
+                                    <option value=''>Select a PDX Marker </option>
+                                    {% for add in addableMarkers %}          
+                                    <option value ="{{ add }}">{{ add }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="treatmentForm" style="display:none" > 
+                        <br>
+                        <div class="row" >
+                            <div class="col-6">
+                                {% csrf_token %}
+                                <b>Remove a Treatment from the list</b><br/>
+                                <select name="removeTreatment" id="removeTreatment">
+                                    <option value=''>Select a Treatment to be removed </option>
+                                {% for treatment in currentTreatment %} 
+                                <option value ="{{ treatment }}">{{ treatment }}</option>
+                                        {% endfor %}
+                                        </select>
+                                    </div>
+                            <div class="col-6">
+                                {% csrf_token %}
+                                <b>Add a Treatment from the list</b><br/>
+                                <select name="addTreatment" id="addTreatment">
+                                    <option value=''>Select a Treatment </option>
+                                    {% for add in addableTreatment %}          
+                                    <option value ="{{ add }}">{{ add }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="hostForm" style="display:none" > 
+                        <br>
+                        <div class="row" >
+                            <div class="col-6">
+                                {% if currentHost|length == 1 %}
+                                <b>At least one Host type is required</b><br/>
+                                {% endif %} 
+
+                                {% if currentHost|length > 1 %}
+                                <b>Remove a Host Type from the list</b><br/>
+                                <select name="removeHost" id="removeHost">
+                                    <option value=''>Select a Host Type </option>
+                                    {% for host in currentHost %}          
+                                        <option value ="{{ host }}">{{ host }}</option>
+                                    {% endfor %}  
+                                </select>
+                                {% endif %}
+
+                            </div>
+                            <div class="col-6">
+                                {% csrf_token %}
+                                <b>Add a Host Type from the list</b><br/>
+                                <select name="addHost" id="addHost">
+                                    <option value=''>Select a Host Type </option>
+                                    {% for add in addableHostType %}          
+                                    <option value ="{{ add }}">{{ add }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>  
+                        </div>
+                    </div>
+                           
+                    <div id="heatForm" style="display:none" > 
+                        <br>
+                        <div class="row" >
+                            <div class="col-6">
+                                {% csrf_token %}
+                                <label><b>Change Annotations: &nbsp</b></label>
+                                <select id = "myList" name="changeGroupBy">
+                                    <option id="noAr" value="noAr">Please select annotations</option>
+                                    <option id="withMarkers" value="withMarkers">Biomarkers</option>
+                                    <option id="withHostType" value="withHostType">Host Types</option>
+                                    <option id="withTreatment" value="withTreatment">Treatment Prior to Specimen Collection</option>
+                                    <option id="withMarkersHost" value="withMarkersHost">Biomarkers & Host Types</option>
+                                    <option id="withMarkersTreat" value="withMarkersTreat">Biomarkers & Treatment Prior to Specimen Collection</option>
+                                    <option id="withHostTreat" value="withHostTreat">Treatment Prior to Specimen Collection & Host Types</option>
+                                    <option id="all" value="all">All</option>   
+                                </select>
+                            </div>
+                            <div class="col-6">
+                            </div>
+                        </div>
+                    </div>
+                <br>
+                <button type="submit" name="removeSampleButton" id="confirmButton" class="btn btn-outline-primary" >Confirm</button>
+            </form>
+                          
+                           
+        </div>
+     <br>
+</div>
+</div>
+</div>  
+          
+    <hr/> 
+          
+<!--Present the plot-->
+<!--Alert users if no match gene or no gene in the plotting list-->
+<div id="errorContainer" style="opacity: 0; transition: opacity 0.3s ease-in-out;">
+    {% if geneError %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>Gene Error:</strong> {{geneError}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {% endif %}
+    
+    {% if sampleError %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>Sample Error:</strong> {{sampleError}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {% endif %}
+    
+    {% if notMatch %}
+    <div class="alert alert-info" role="alert">
+        {{notMatch}}
+    </div>
+    {% endif %}
+    
+    {% if noGene %}
+    <div class="alert alert-danger" role="alert">
+        {{noGene}}
+    </div>
+    {% endif %}
+</div>
+<br/>
+
+<div class="c1" id="plotContainer" style="opacity: 0; transition: opacity 0.3s ease-in-out;">
+    {% if plot %}
+        <div class="show_img border" style="overflow: auto;">
+            {{ plot|safe }}
+        </div>
+    {% endif %}
+</div>
+<br/>
+<!--Button of going back to home page-->
+
+<div id="return_window" >
+    <a class="btn btn-outline-primary" href="{% url 'plot_index' %}">Return Plot Tool with Expression </a>
+    <a class="btn btn-outline-primary" href="{% url 'plot_without_expression' %}">Return Plot Tool without Expression </a>
+    <a class="btn btn-outline-primary" href="{% url 'plot_mutation_cnv' %}">Return Mutation & CNV Plot </a>
+    
+          
+</div>
+<br/><br/>
+
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
+    // Form submission handler with loading indicators
+    function submitForm(event) {
+        event.preventDefault();
+        
+        // Show loading indicator
+        document.getElementById('loadingIndicator').style.display = 'block';
+        document.getElementById('confirmButton').disabled = true;
+        document.getElementById('confirmButton').innerHTML = 'Processing...';
+        
+        // Hide error container and plot during processing
+        document.getElementById('errorContainer').style.opacity = '0';
+        document.getElementById('plotContainer').style.opacity = '0';
+        
+        // Submit the form after a brief delay to show loading state
+        setTimeout(function() {
+            document.forms['removeSampleForm'].submit();
+        }, 100);
+        
+        return false;
+    }
+    
+    // Form display logic based on annotations
+    $(document).ready(function() {
+        var annotations = "{{ annotations }}";
+        
+        // Set up form visibility without showing/hiding flicker
+        $("#heatForm").css('display', 'block');
+        
+        // Show annotation forms based on selection
+        if (annotations == "all") {
+            $("#markersForm").css('display', 'block');
+            $("#treatmentForm").css('display', 'block');
+            $("#hostForm").css('display', 'block');
+        } else if (annotations == "withMarkers") {
+            $("#markersForm").css('display', 'block');
+        } else if (annotations == "withHostType") {
+            $("#hostForm").css('display', 'block');
+        } else if (annotations == "withTreatment") {
+            $("#treatmentForm").css('display', 'block');
+        } else if (annotations == "withMarkersHost") {
+            $("#hostForm").css('display', 'block');
+            $("#markersForm").css('display', 'block');
+        } else if (annotations == "withMarkersTreat") {
+            $("#treatmentForm").css('display', 'block');
+            $("#markersForm").css('display', 'block');
+        } else if (annotations == "withHostTreat") {
+            $("#treatmentForm").css('display', 'block');
+            $("#hostForm").css('display', 'block');
+        } else if (annotations == "noAr") {
+            // For "noAr" case, only show sampleForm and heatForm, no annotation forms
+        }
+
+        // Set up JSON data
+        var currentSamples = {{ currentSamples|safe }};
+        var currentMarkers = {{ currentMarkers|safe }};
+        var currentTreatment = {{ currentTreatment|safe }};
+        var currentHost = {{ currentHost|safe }};
+        var data = {
+            "pass": "success",
+            "currentSamples": currentSamples,
+            "currentMarkers": currentMarkers,
+            "currentTreatment": currentTreatment,
+            "currentHost": currentHost
+        };
+        var jsonData = JSON.stringify(data);
+        var dataInput = document.getElementById("jsonData");
+        if (dataInput) {
+            dataInput.value = jsonData;
+        }
+
+        // Set up autocomplete
+        var removeSampleTags = {{ currentSamples|safe }};
+        $("#removeSample").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(removeSampleTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        var addableSampleTags = {{ addableSamples|safe }};
+        $("#addSample").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(addableSampleTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        // Custom autocomplete filter
+        $.ui.autocomplete.filter = function(array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function(value) {
+                return matcher.test(value.label || value.value || value);
+            });
+        };
+        
+        // Sequenced display of page elements for better UX
+        setTimeout(function() {
+            $('#sampleForm').css('opacity', '1');
+        }, 150);
+        
+        setTimeout(function() {
+            $('#plotContainer').css('opacity', '1');
+        }, 300);
+        
+        setTimeout(function() {
+            $('#errorContainer').css('opacity', '1');
+        }, 450);
+    });
+</script>
+{% endblock %}

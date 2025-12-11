@@ -1,0 +1,144 @@
+{% extends 'right.html' %}
+{% load render_table from django_tables2 %}
+{% load crispy_forms_tags %}
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+{% load django_tables2 %}
+
+
+{% block content %}
+
+
+
+<style>
+    
+
+    table tbody, th, td{
+        border:  2px solid #3385ff54;
+    }
+    table thead{
+        background-color: #3385ff54;
+    }
+    table tbody tr:nth-child(odd) {
+    background-color: #3385ff27 ;
+    }
+
+    table tbody tr:nth-child(even) {
+    background-color: #3385ff54;
+    }
+</style>                   
+
+
+<script>
+$(function() {
+    
+    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+    localStorage.setItem('lastTab', $(this).attr('href'));
+    });
+    var lastTab = localStorage.getItem('lastTab');
+    
+    if (lastTab) {
+    $('[href="' + lastTab + '"]').tab('show');
+    }
+    
+});
+
+$(document).ready(function() {
+        if (location.hash) {
+            $("a[href='" + location.hash + "']").tab("show");
+        }
+        $(document.body).on("click", "a[data-toggle='tab']", function(event) {
+            location.hash = this.getAttribute("href");
+        });
+    });
+    $(window).on("popstate", function() {
+        var anchor = location.hash || $("a[data-toggle='tab']").first().attr("href");
+        $("a[href='" + anchor + "']").tab("show");
+});
+
+</script>
+
+
+<br>
+
+<div id="return_window" >
+    <a class="btn btn-outline-primary" href="{% url 'search_by_gene' %}">Return Search</a>
+               
+</div>
+
+<br>
+
+<div class="bs-example" >
+    <ul class="nav nav-tabs" id="myTab">
+       
+        
+        <li class="nav-item" {% if cnv_table is  None %} style="display:none" {% endif %} >
+            <a href="#cnvs" class="nav-link active" data-toggle="tab">CNVs</a>
+        </li>
+        <li class="nav-item" {% if cnv_table is  None %} style="display:none" {% endif %}   role="presentation">
+            <a href="#cnvplot" class="nav-link" data-toggle="tab">CNV Heatmap</a>
+        </li>
+        
+    </ul>
+    <div class="tab-content" id="myTabContent">
+        
+        <div id="cnvs" class="tab-pane fade show active" role="tabpanel">
+            <div class="row">
+                {% if cnv_table is  not None %}
+                <div class = 'col-11 md'>
+                    <div class="col-md-3">
+                        <br>
+                        <a class="btn btn-outline-primary" href="{% querystring '_exportcnv'='csv' %}">Download CSV</a>&nbsp;
+                        <a class="btn btn-outline-primary" href="{% querystring '_exportcnv'='xlsx' %}">Download XLSX</a>
+                        
+                    </div>
+                    <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                        This table displays curated CNVs<br>
+                        The table can be sorted by any field, simply by clicking on the column header
+            
+                    </div>
+                   
+                        {% render_table cnv_table %} 
+
+                </div>
+                {% endif %}
+            </div>
+        
+        </div>
+
+        <div id="cnvplot" class="tab-pane fade show" role="tabpanel">
+            <div class="row">
+            {% if cnv_fig is not None %}
+            <div class = 'col-11 md'>
+                <br>
+                <div class="indicative-message" style="color: #3987fca3; font-size: 16px;">
+                    This heatmap displays the call type of CNVs in the presented samples.
+                </div>
+               
+                    {{cnv_fig| safe}}
+                
+            </div>
+            {% endif %}
+
+            {% if cnv_fig_2 is not None %}
+            <div class = 'col-11 md'>  
+                <br>
+                <div class="indicative-message" style="color: #3987fca3; font-size: 16px;">
+                    This heatmap displays the call type of CNVs in commonly occurred samples.
+                </div>
+                
+                    {{cnv_fig_2| safe}}
+                
+                </div>
+            {% endif %}
+        </div>
+        
+    </div>
+</div>
+
+
+
+{% endblock %}
+
+        
+        

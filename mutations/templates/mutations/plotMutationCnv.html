@@ -1,0 +1,172 @@
+{% extends "right.html" %}
+
+{% block content %}
+
+<!--Main function-->
+<div class="row " id="search_window"  >
+    <div class="col-md-6">
+        <div class="card border-primary mb-3" >
+            <div class="card-body text-primary">
+                <div class='card-header'>
+                    <h3>Mutation & CNV Plot </h3>
+                </div>
+                <br>
+                
+             
+                <form method="post" action="{% url 'plot_mutation_cnv_result' %}" name="form1"
+                    onsubmit="return required()" enctype="multipart/form-data">
+                    
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <h5><p>Use default gene sample </p></h5>
+                        <div>
+                            <input type="checkbox" id="defaultGene" name="defaultGene" value="defaultGene" checked >
+                            <!-- onclick='btnClick()' -->
+                            <label for="heatmap">Select AR,TP53,RB1,ASCL1,KLK2,KLK3,CHGA,SYP,FOLH1,<br>
+                                MYC,CHD7,EZH2,PTEN,CDH1,PIK3CB,BRAF,BRCA2,SPOP,AKT1,<br>
+                                ATM,FOXA1,APC,PIK3CA,CDK12</label>
+                        </div>
+                        <hr style="color:grey; border-top: dotted 1px;">
+                        <h5>Or input gene list (one gene per line, < 500 lines)    </h5>
+                        <p />
+                        <textarea type="search" name="plotQ" style="height:120px;width:300px" class="inputGene" id="searchGene" oninput="checkGeneListLines()"></textarea>
+                        <p id="geneListError" style="color:red; display:none;"></p>
+                                <!--placeholder="e.g.AR,TP53,RB1,ASCL1,KLK2,KLK3,CHGA,SYP,FOLH1,MYC,CHD7,EZH2,PTEN,CDH1,PIK3CB,BRAF,BRCA2,SPOP,AKT1,ATM,FOXA1,APC,PIK3CA,CDK12" id="searchGene" ></textarea>-->
+                        <br/>
+                        
+                        <hr style="color:grey; border-top: dotted 1px;">
+                        <h5>Or upload a file for gene sample</h5>
+                         <p>Supported formats text, csv, excel (click gene Example Files below)</p>
+                         
+                         {% load static %}
+                        <table style="width:500px ;color:grey"> 
+                             <tr>
+                                 <th>
+                                     <a href="{% static 'Text Example File.txt' %}" target="_blank">
+                                     <u>Text Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'CSV Example File.csv' %}" target="_blank">
+                                     <u>CSV Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'Excel Example File.xlsx' %}" target="_blank">
+                                     <u>Excel Format</u></a>
+                                 </th>
+                             </tr>
+                         </table>
+                         <br/>
+                 
+                         <input type="file" id="fileData" name="fileData" class="inputGene" />
+                         <br/>
+                         {{errorFile}}
+                        
+                        <hr style="color:grey">
+                        <h5><p>Please select a plot type</p></h5>
+
+                        <div class='formcnv'>
+                        <input type="radio" id="cnv" name="plotType" value="cnvT" checked> 
+                        <!-- onclick="boxClick()" -->
+                        <label for="cnv">CNV Plot</label>
+                        </div>
+
+                        <div class='formmutation'>
+                        <input type="radio" id="mutation" name="plotType" value="mutationT" > 
+                        <!-- onclick="boxClick()" -->
+                        <label for="mutation">Mutation Plot</label>
+                        </div>
+
+                        <hr style="color:grey">
+
+                        <div id='sampleInput' class='formsampleID'>
+                            <h5>Input Sample ID list(one sample ID per line) </h5>
+                            
+                            <p />
+                            <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
+                                    placeholder="e.g.
+156R
+201.1A
+201.2A
+472M
+162R
+224R
+224R Cx
+(please leave blank if select all)" id="searchSample" ></textarea>
+                            <br/>
+                            
+                            <hr style="color:grey; ">
+                            <h5>Or upload a file for sample ID list</h5>
+                             <p>Supported formats text, csv, excel (click sample Example Files below)</p>
+                             
+                             {% load static %}
+                            <table style="width:500px ;color:grey"> 
+                                 <tr>
+                                     <th>
+                                         <a href="{% static 'SampleID Text Example File.txt' %}" target="_blank">
+                                         <u>Text Format</u></a>
+                                     </th>
+                                     <th>
+                                         <a href="{% static 'SampleID CSV Example File.csv' %}" target="_blank">
+                                         <u>CSV Format</u></a>
+                                     </th>
+                                     <th>
+                                         <a href="{% static 'SampleID Excel Example File.xlsx' %}" target="_blank">
+                                         <u>Excel Format</u></a>
+                                     </th>
+                                 </tr>
+                             </table>
+                             <br/>
+                     
+                             <input type="file" id="sampleIdFile" name="sampleIdFile" class="inputSample" />
+                             <br/>
+                             {{errorSampleFile}}
+                            
+                            <hr style="color:grey">
+                        </div>
+
+                        <script type="text/javascript">
+                            function checkGeneListLines() {
+                                var textarea = document.getElementById("searchGene");
+                                var errorMsg = document.getElementById("geneListError");
+                                var lines = textarea.value.split('\n').filter(function(line) {
+                                    return line.trim().length > 0;
+                                });
+                                
+                                if (lines.length >= 500) {
+                                    errorMsg.textContent = "Gene list must be less than 500 lines. Please reduce the number of lines.";
+                                    errorMsg.style.display = "block";
+                                    return false;
+                                } else {
+                                    errorMsg.style.display = "none";
+                                    return true;
+                                }
+                            }
+                            
+                            function required() {
+                                var text = document.forms["form1"]["plotQ"].value;
+                                var file = document.forms["form1"]["fileData"].value;
+                                var defaultGene = document.getElementById("defaultGene").checked;
+                                
+                                if(text == "" && file == "" && !defaultGene ){
+                                    alert("Please enter gene names, upload a file, or use default genes");
+                                    return false;
+                                }
+                                if (!checkGeneListLines()) {
+                                    alert("Gene list must be less than 500 lines. Please reduce the number of lines.");
+                                    return false;
+                                }
+                                return true;
+                            }
+                        </script>
+
+                        <button type="submit" name="plot_mutation_cnv_result" class="btn btn-outline-primary">Submit</button> &nbsp
+                        <button type="reset" class="btn btn-outline-primary">Clear</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}

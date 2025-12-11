@@ -1,0 +1,276 @@
+{% extends "right.html" %}
+
+{% block content %}
+
+<!--Automatically providing searching gene names-->
+{% comment %} <script type="text/javascript"> {% endcomment %}
+    {% comment %} $( function() {
+        var availableTags = {{ searchGeneNames|safe }};
+        $( "#searchGene" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+        }; 
+    }); {% endcomment %}
+
+    {% comment %} $( function() {
+        var availableTags = {{ allSamples |safe }};
+        $( "#searchSample" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+        }; 
+    });
+
+    
+</script> {% endcomment %}
+ 
+
+
+<!--Main function-->
+<div class="row " id="search_window"  >
+    <div class="col-md-6">
+        <div class="card border-primary mb-3" >
+            <div class="card-body text-primary">
+                <div class='card-header'>
+                    <h3>Infer genotype-phenotype relationship </h3>
+                </div>
+                <br>
+                
+             
+                <form method="post" action="{% url 'plot' %}" name="form1"
+                    onsubmit="return required()" enctype="multipart/form-data">
+                    
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <h5><p>Use default gene sample </p></h5>
+                        <div>
+                            <input type="checkbox" id="defaultGene" name="defaultGene" value="defaultGene" checked >
+                            <!-- onclick='btnClick()' -->
+                            <label for="heatmap">Select AR,TP53,RB1,ASCL1,KLK2,KLK3,CHGA,SYP,FOLH1,<br>
+                                MYC,CHD7,EZH2,PTEN,CDH1,PIK3CB,BRAF,BRCA2,SPOP,AKT1,<br>
+                                ATM,FOXA1,APC,PIK3CA,CDK12</label>
+                        </div>
+                        <hr style="color:grey; border-top: dotted 1px;">
+                        <h5>Or input gene list (one gene per line, < 500 lines)    </h5>
+                        <p />
+                        <textarea type="search" name="plotQ" style="height:120px;width:300px" class="inputGene" id="searchGene" oninput="checkGeneListLines()"></textarea>
+                        <p id="geneListError" style="color:red; display:none;"></p>
+                                <!--placeholder="e.g.AR,TP53,RB1,ASCL1,KLK2,KLK3,CHGA,SYP,FOLH1,MYC,CHD7,EZH2,PTEN,CDH1,PIK3CB,BRAF,BRCA2,SPOP,AKT1,ATM,FOXA1,APC,PIK3CA,CDK12" id="searchGene" ></textarea>-->
+                        <br/>
+                        
+                        <hr style="color:grey; border-top: dotted 1px;">
+                        <h5>Or upload a file for gene sample</h5>
+                         <p>Supported formats text, csv, excel (click gene Example Files below)</p>
+                         
+                         {% load static %}
+                        <table style="width:500px ;color:grey"> 
+                             <tr>
+                                 <th>
+                                     <a href="{% static 'Text Example File.txt' %}" target="_blank">
+                                     <u>Text Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'CSV Example File.csv' %}" target="_blank">
+                                     <u>CSV Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'Excel Example File.xlsx' %}" target="_blank">
+                                     <u>Excel Format</u></a>
+                                 </th>
+                             </tr>
+                         </table>
+                         <br/>
+                 
+                         <input type="file" id="fileData" name="fileData" class="inputGene" />
+                         <br/>
+                         {{errorFile}}
+                        
+                        <hr style="color:grey">
+                        <h5><p>Please select a plot type</p></h5>
+                        <div class='formheatmap'>
+                        <input type="radio" id="heatmap" name="plotType" value="heatmapT"
+                            checked >
+                        <label for="heatmap">Heatmap</label>
+                        </div>
+
+                        <div class='formboxplot'>
+                        <input type="radio" id="boxplot" name="plotType" value="boxplotT" > 
+                        <!-- onclick="boxClick()" -->
+                        <label for="boxplot">Boxplot</label>
+                        </div>
+                        
+                        <hr style="color:grey">
+
+                        <div id='sampleInput' class='formsampleID'>
+                            <h5>Input Sample ID list(one sample ID per line) </h5>
+                            
+                            <p />
+                            <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
+                                    placeholder="e.g.
+156R
+201.1A
+201.2A
+472M
+162R
+224R
+224R Cx
+(please leave blank if select all)" id="searchSample" ></textarea>
+                            <br/>
+                            
+                            <hr style="color:grey; ">
+                            <h5>Or upload a sample file</h5>
+                             <p>Supported formats text, csv, excel (click sample Example Files below)</p>
+                             
+                             {% load static %}
+                            <table style="width:500px ;color:grey"> 
+                                 <tr>
+                                     <th>
+                                         <a href="{% static 'SampleID Text Example File.txt' %}" target="_blank">
+                                         <u>Text Format</u></a>
+                                     </th>
+                                     <th>
+                                         <a href="{% static 'SampleID CSV Example File.csv' %}" target="_blank">
+                                         <u>CSV Format</u></a>
+                                     </th>
+                                     <th>
+                                         <a href="{% static 'SampleID Excel Example File.xlsx' %}" target="_blank">
+                                         <u>Excel Format</u></a>
+                                     </th>
+                                 </tr>
+                             </table>
+                             <br/>
+                     
+                             <input type="file" id="sampleFileData" name="sampleFileData" class="inputGene" />
+                             <br/>
+                             {{errorSampleFile}}
+                            
+                            <hr style="color:grey">
+                        </div>
+                        <!-- check -->
+                        
+                        <div id="heatForm" class='formannotations'>
+                                <!--Dropdown menu for heatmap-->
+                            <h5> Add Annotations: &nbsp</h5>
+                            <div id = "myList" name="annotations">
+                                
+                                    <select id = "myList" name="annotations">
+                                        <option id="noAr" value="noAr">Please select annotations</option>
+                                        <option id="withMarkers" value="withMarkers">Biomarkers</option>
+                                        <option id="withHostType" value="withHostType">Host Types</option>
+                                        <option id="withTreatment" value="withTreatment">Treatment Prior to Specimen Collection</option>
+                                        <option id="withMarkersHost" value="withMarkersHost">Biomarkers & Host Types</option>
+                                        <option id="withMarkersTreat" value="withMarkersTreat">Biomarkers & Treatment Prior to Specimen Collection</option>
+                                        <option id="withHostTreat" value="withHostTreat">Treatment Prior to Specimen Collection & Host Types</option>
+                                        <option id="all" value="all">All</option>
+                                    
+                                    </select>
+                            </div>
+                            <hr style="color:grey">
+                        </div>
+                        <!--Checking whether both gene name and file are empty-->
+                        <script type="text/javascript">
+                            
+                            function checkGeneListLines() {
+                                var textarea = document.getElementById("searchGene");
+                                var errorMsg = document.getElementById("geneListError");
+                                var lines = textarea.value.split('\n').filter(function(line) {
+                                    return line.trim().length > 0;
+                                });
+                                
+                                if (lines.length >= 500) {
+                                    errorMsg.textContent = "Gene list must be less than 500 lines. Please reduce the number of lines.";
+                                    errorMsg.style.display = "block";
+                                    return false;
+                                } else {
+                                    errorMsg.style.display = "none";
+                                    return true;
+                                }
+                            }
+                            
+                            function required() {
+                                var text = document.forms["form1"]["plotQ"].value;
+                                var file = document.forms["form1"]["fileData"].value;
+                                var defaultGene = document.getElementById("defaultGene").checked;
+                                var annotations = document.forms["form1"]["annotations"].value;
+                                var plotType = document.querySelector('input[name="plotType"]:checked').value;
+                                
+                                if(text == "" && file == "" && !defaultGene ){
+                                    alert("Please enter gene names, upload a file, or use default genes");
+                                    return false;
+                                }
+                                // Only check annotations for heatmap, not for boxplot
+                                if(plotType == "heatmapT" && annotations =="noAr" ){
+                                    alert("Please select annotations");
+                                    return false;
+                                }
+                                if (!checkGeneListLines()) {
+                                    alert("Gene list must be less than 500 lines. Please reduce the number of lines.");
+                                    return false;
+                                }
+                                return true;
+                            }
+                            
+                            // function btnClick() {
+                                
+
+                                var d1=document.querySelector(".formsampleID")
+                                var d2=document.querySelector(".formannotations")
+
+                                var r1=document.querySelector(".formheatmap").firstElementChild;
+                                var r2=document.querySelector(".formboxplot").firstElementChild;
+                                
+                                var doc=document.getElementById("defaultGene")
+                                var text = document.forms["form1"]["plotQ"].value;
+                                var file = document.forms["form1"]["fileData"].value;
+ 
+                                r2.onclick=function(){
+                                if(text == "" && file == "" && doc.checked == false ){
+                                    
+                                        d1.style.display="block";
+                                        d2.style.display="none";
+                                }else {
+                                    
+                                        d1.style.display="none";
+                                        d2.style.display="none";
+                                   
+                                }
+                            }
+                            r1.onclick=function(){
+                                d1.style.display="block";
+                                d2.style.display="block";
+                            }
+
+                           
+                        </script>
+                       
+
+                       
+
+                        <button type="submit" name="plot" class="btn btn-outline-primary">Submit</button> &nbsp
+                        <button type="reset" class="btn btn-outline-primary">Clear</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}

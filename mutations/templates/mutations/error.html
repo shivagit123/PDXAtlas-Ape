@@ -1,0 +1,33 @@
+{% extends 'right.html' %}
+
+{% block main_body %}
+<br>
+
+<div class="row " id="search_window"  >
+    <div class="col-md-6">
+        <div class="card border-primary mb-3" >
+            <div class="card-body text-primary">
+                <div class="card-header">
+                    <div >
+                        <h3>
+                        {{notMatch}}
+                        {{noGene}}
+                        </h3>
+                    </div>
+                   
+                </div>
+                <br>
+                <a class="btn btn-outline-primary" href="{% url 'plot_index' %}">Plot Tool with Expression </a>
+                <br>
+                <br>
+                <a class="btn btn-outline-primary" href="{% url 'plot_without_expression' %}">Plot Tool without Expression </a>
+                <br>
+                <br>
+                <a class="btn btn-outline-primary" href="{% url 'plot_mutation_cnv' %}">Return Mutation & CNV Plot </a>
+            </div>    
+        </div>   
+    </div>
+</div>
+
+{% endblock %}
+

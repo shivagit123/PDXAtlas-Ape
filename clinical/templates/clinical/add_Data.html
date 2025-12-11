@@ -1,0 +1,39 @@
+{% extends 'right.html' %}
+{% load crispy_forms_filters %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container" id="add-container">
+    <div class="row">
+        <div class="col-md-12 my-5">
+            {% if message %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                {{ message }}
+            </div>
+
+            <div id="return_window" >
+                <a class="btn btn-outline-primary" href="{{ returnUrl }}">Return </a>         
+            </div>
+            {% else %}
+            <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                This is only for testing. Please do not add any sensitive data!<br>
+            </div>
+            <form method="post" action="">
+                {% csrf_token %}
+               <div class="row">
+                {% for field in form %}
+                    <div class="col-sm-6">
+                        {{ field|as_crispy_field }}
+                    </div>
+                {% endfor %}
+                </div>
+                <input type="submit" class="btn btn-outline-primary" value="Create">
+            </form>
+            {% endif %}
+        </div>
+
+
+    </div>
+</div>
+{% endblock %}
+

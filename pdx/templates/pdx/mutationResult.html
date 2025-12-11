@@ -1,0 +1,152 @@
+{% extends 'right.html' %} {% load render_table from django_tables2 %} {% load
+crispy_forms_tags %} {% load crispy_forms_filters %} {% load crispy_forms_tags
+%} {% load django_tables2 %} {% load static %} {% block content %}
+
+<style>
+  table tbody,
+  th,
+  td {
+    border: 2px solid #3385ff54;
+  }
+  table thead {
+    background-color: #3385ff54;
+  }
+  table tbody tr:nth-child(odd) {
+    background-color: #3385ff27;
+  }
+
+  table tbody tr:nth-child(even) {
+    background-color: #3385ff54;
+  }
+
+
+.cover-container {
+    width: 100%;
+    white-space: nowrap;
+    overflow-x: scroll;
+    overflow-y: scroll;
+}
+</style>
+
+<style>
+  .indicative-message {
+    background-color: #f7f7f7;
+    padding: 8px; /* padding around the message */
+    font-weight: normal;
+    text-align: left;
+  }
+</style>
+
+<script>
+  $(function () {
+    $('a[data-toggle="tab"]').on("shown.bs.tab", function (e) {
+      localStorage.setItem("lastTab", $(this).attr("href"));
+    });
+    var lastTab = localStorage.getItem("lastTab");
+
+    if (lastTab) {
+      $('[href="' + lastTab + '"]').tab("show");
+    }
+  });
+</script>
+
+<br />
+
+<div id="return_window">
+  <a class="btn btn-outline-primary" href="{% url 'search_by_gene' %}"
+    >Return Search</a
+  >
+</div>
+
+<br />
+
+<div class="bs-example">
+  <ul class="nav nav-tabs" id="myTab">
+    <li class="nav-item">
+      <a href="#mutations" class="nav-link active" data-toggle="tab"
+        >Mutations</a
+      >
+    </li>
+    <li class="nav-item">
+      <a href="#heatmap" class="nav-link" data-toggle="tab" id="cnv-tab"
+        >Heatmap</a
+      >
+    </li>
+  </ul>
+  <div class="tab-content" id="myTabContent">
+    <div id="mutations" class="tab-pane fade show active" role="tabpanel">
+      <div class="row">
+        <div class="col-11 md">
+          <br />
+
+          <a
+            class="btn btn-outline-primary"
+            href="{% querystring '_exportmutations'='csv' %}"
+            >Download CSV</a
+          >&nbsp;
+          <a
+            class="btn btn-outline-primary"
+            href="{% querystring '_exportmutations'='xlsx' %}"
+            >Download XLSX</a
+          >
+
+          <div
+            class="alert alert-secondary alert-dismissible fade show text-center my-5"
+            role="alert"
+          >
+            This table displays curated sequence variants.
+          </div>
+          {% render_table mutations_table %}
+        </div>
+      </div>
+    </div>
+
+    <div id="heatmap" class="tab-pane fade" role="tabpanel">
+      <div class="row-fluid">
+        <div class="col-11 md">
+        
+          <div
+            class="indicative-message"
+            style="color: #3987fca3; font-size: 16px"
+          >
+            This heatmap displays the heatmap of current type of alterations.
+
+             
+          </div>
+          <!-- Download Icon-->
+
+          <a href="{% static 'pics/default_mutation.png' %} " download>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+            >
+              <path d="M16 8l-4 4-4-4h3v-6h2v6h3z" />
+              <path d="M0 0h24v24h-24z" fill="none" />
+            </svg>
+            Download
+          </a>
+          <div class="cover-container">
+          <div
+            class="border"
+            style="border: 1px solid black; width: 1750px; height: 1000px"
+          >
+
+           
+            <!-- Mut Plot-->
+            <img
+              src="{% static 'pics/default_mutation.png' %} "
+              alt="The Mut plot is not shown"
+              width="100%"
+              height="100%"
+            />
+          </div>
+        </div>
+    </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

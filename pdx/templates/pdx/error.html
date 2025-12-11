@@ -1,0 +1,32 @@
+{% extends 'right.html' %}
+
+{% block main_body %}
+<br>
+
+<div class="row " id="search_window" {% if pdx_info is not None %} style="display:none" {% endif %} >
+    <div class="col-md-6">
+        <div class="card border-primary mb-3" >
+            <div class="card-body text-primary">
+                <div class="card-header">
+                    <h5 class="card-title">No results found. Please check your keywords! </h5>
+                </div>
+
+                <div class="row mt-4">
+        
+                    <div class="col-md-3">
+                        <a class="btn btn-outline-primary" href="{% url 'search_by_id' %}">Search by PDX ID</a>
+                
+                    </div>
+                    <div class="col-md-3">
+                        <a class="btn btn-outline-primary" href="{% url 'search_by_gene' %}">Search by Gene </a>
+                    </div>
+                   
+                </div>
+                
+            </div>    
+        </div>   
+    </div>
+</div>
+
+{% endblock %}
+

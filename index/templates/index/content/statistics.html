@@ -1,0 +1,359 @@
+{% extends 'land.html' %}
+{% load static %}
+{% block main_body %}
+
+<style>
+  .container {
+    width: 80%; /* Use 100% width to ensure it spans the full available width */
+    text-align: left; /* Align the content to the left */
+  }
+
+  .bordered-svg {
+    border: 2px solid #000; /* Adjust border properties as needed */
+    padding: 10px; /* Adjust padding as needed */
+  }
+
+  .center-content {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    height: 80%;
+  }
+
+  /* Loading overlay style */
+  #loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 1); /* Semi-transparent background */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999; /* Ensures it covers all content */
+      font-size: 24px; /* Loading text size */
+  }
+
+  /* Chart container styling to prevent overlap */
+  .chart-wrapper {
+    width: 100%;
+    min-height: 300px; /* Minimum height to prevent overlap */
+    position: relative;
+    overflow: visible; /* Allow charts to render fully */
+  }
+
+  /* Ensure Plotly charts render properly */
+  .chart-wrapper .js-plotly-plot {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Custom vertical divider between columns */
+  .col-divider-left {
+    border-right: 1px solid #dee2e6;
+    padding-right: 15px;
+  }
+
+  .col-divider-right {
+    padding-left: 15px;
+  }
+</style>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div class="logo-banner" style="text-align: left;">
+    <img src="{% static 'pics/PDXAtlas_banner.png' %}" alt="Banner" style="display: block; object-fit: contain; max-height: 100px;" />
+    Loading
+  </div>
+</div>
+
+<div>
+    <h3 class="aboutCite">Statistics</h3>
+    <hr>
+    <!-- CNV Heatmap -->
+    <div class='row justify-content-center'>
+      <div style="width: 930px;">
+          <div class='row mx-auto'>
+              <div class='col-12 text-center'>
+                  {{ cnv_fig | safe }}
+              </div>
+          </div>
+      </div>
+    </div>
+    <br>
+    <hr>
+    <br>
+        
+    <!-- Mutation Heatmap -->
+  <div class="mx-auto" style="width: 930px;">
+    <div class="d-flex flex-column align-items-center">
+        <!-- Download Icon-->
+        <a href="{% static 'pics/statistics_mutation.png' %} " download class="mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                <path d="M16 8l-4 4-4-4h3v-6h2v6h3z"/>
+                <path d="M0 0h24v24h-24z" fill="none"/>
+            </svg>
+            Download
+        </a>
+        <!-- Mut Plot -->
+        <img src="{% static 'pics/statistics_mutation.png' %}" alt="The Mut plot is not shown" class="img-fluid" style="max-width: 100%;">
+    </div>
+  </div>
+
+    <br>   
+    <hr>
+    <br>
+
+     <!-- Teatment -->
+  <div class='row'>
+    <div class ='col-6 col-divider-left'>
+        <center><h5><b>Number of samples</b></h5></center>
+        <table class="table border">
+          <thead class="thead" style='background-color: #3386ff; color:white'>
+            <tr>
+              
+              <th scope="col">Name</th>
+              <th scope="col">Count</th>
+      
+            </tr>
+          </thead>
+          <tbody>
+            {% for model, count in model_counts.items %}
+            <tr>
+                <td>{{ model }}</td>
+                <td>{{ count }}</td>
+            </tr>
+        {% endfor %}
+              
+          </tbody>
+        </table>
+
+    </div>
+    <div class ='col-6 col-divider-right'>
+        <div class="chart-wrapper">
+            {{fig_model_counts |safe}}            
+        </div>
+    </div>
+  </div>
+<hr>
+
+    <!-- Host Type -->
+    <div class='row'>
+        <div class ='col-6 col-divider-left'>
+            <center><h5><b>Host Type</b></h5></center>
+            <table class="table border">
+              <thead class="thead" style='background-color: #3386ff; color:white'>
+                <tr>
+                  
+                  <th scope="col">Host type</th>
+                  <th scope="col">Count</th>
+          
+                </tr>
+              </thead>
+              <tbody>
+                {% for key, value in host_type_dict.items %}
+                <tr>
+                  <td>{{key}}</td>
+                  <td>{{value}}</td>
+                </tr>
+                {% endfor %}
+                  
+              </tbody>
+            </table>
+           
+        </div>
+        <div class ='col-6 col-divider-right'>
+          <div>
+            <div class="chart-wrapper">
+                {{fig_ho |safe}}
+            </div>
+          </div>
+        </div>
+
+    </div>
+<hr>
+    <!-- Graft Site -->
+    <div class='row'>
+      <div class="col-6 col-divider-left">
+        <div>
+          <div class="chart-wrapper">
+            {{fig_gra |safe}}
+          </div>
+        </div>
+        
+      </div>
+      <div class ='col-6 col-divider-right'>
+        <center><h5><b>Graft Site</b></h5></center>
+        <table class="table border">
+          <thead class="thead" style='background-color: #3386ff; color:white'>
+            <tr>
+              <th scope="col">Graft site</th>
+              <th scope="col">Count</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for key, value in graft_site_dict.items %}
+            <tr>
+              <td>{{key}}</td>
+              <td>{{value}}</td>
+            </tr>
+            {% endfor %}
+              
+          </tbody>
+        </table>
+      </div>  
+  </div>
+<hr>
+  <!-- Teatment -->
+  <div class='row'>
+      <div class ='col-6 col-divider-left'>
+          <center><h5><b>Treatment prior to specimen collection</b></h5></center>
+          <table class="table border">
+            <thead class="thead" style='background-color: #3386ff; color:white'>
+              <tr>
+                
+                <th scope="col">Treatment type</th>
+                <th scope="col">Count</th>
+        
+              </tr>
+            </thead>
+            <tbody>
+              {% for key, value in treatment_dict.items %}
+              <tr>
+                <td>{{key}}</td>
+                <td>{{value}}</td>
+              </tr>
+              {% endfor %}
+                
+            </tbody>
+          </table>
+
+      </div>
+      <div class ='col-6 col-divider-right'>
+        <div>
+          <div class="chart-wrapper">
+            {{fig_tre |safe}}
+          </div>
+        </div>
+          
+      </div>
+    </div>
+<hr>
+  <!-- sample site  -->
+  <div class='row'>
+    <div class ='col-6 col-divider-left'>
+      <div>
+        <div class="chart-wrapper">
+          {{fig_bar | safe}}
+        </div>
+      </div> 
+    
+    </div>
+    <div class ='col-6 col-divider-right'>
+      
+        <center><h5><b>Sample site of clinical sample</b></h5></center>
+        <table class="table border">
+          <thead class="thead" style='background-color: #3386ff; color:white'>
+            <tr>
+              
+              <th scope="col">Treatment type</th>
+              <th scope="col">Count</th>
+      
+            </tr>
+          </thead>
+          <tbody>
+            
+            {% for key, value in site_dict.items %}
+            <tr>
+              <td>{{key}}</td>
+              <td>{{value}}</td>
+            </tr>
+            {% endfor %}
+              
+          </tbody>
+        </table>
+         
+    </div>
+  </div>
+<hr>
+  <!-- sample source -->
+    <div class='row'>
+        <div class ='col-6 col-divider-left'>
+            <center><h5><b>Sample source</b></h5></center>
+          
+            <div class="chart-wrapper">
+                {{fig_sam |safe}}
+            </div>
+        
+        </div>
+        
+        <div class ='col-6 col-divider-right'>
+            <center><h5><b>Pathology Tumour Diagnosis</b></h5></center>                
+            <div class="chart-wrapper">
+                {{fig_pat |safe}}
+            </div>
+            
+        </div>
+    
+    </div>
+
+    <div class="chart-wrapper">
+        {{fig_heat |safe}}
+    </div>
+
+</div>
+
+<script>
+  // Function to hide the loading overlay
+  function hideLoading() {
+      document.getElementById('loading').style.display = 'none';
+  }
+
+  // Function to properly initialize and resize Plotly charts
+  function initializeCharts() {
+    // Wait for DOM to be ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(resizeCharts, 100);
+      });
+    } else {
+      setTimeout(resizeCharts, 100);
+    }
+  }
+
+  // Function to resize all Plotly charts
+  function resizeCharts() {
+    if (typeof Plotly !== 'undefined') {
+      // Get all Plotly chart containers
+      const chartContainers = document.querySelectorAll('.chart-wrapper');
+      
+      chartContainers.forEach(function(container) {
+        const plotDiv = container.querySelector('.js-plotly-plot');
+        if (plotDiv) {
+          // Force resize of the chart
+          Plotly.Plots.resize(plotDiv);
+        }
+      });
+    }
+  }
+
+  // Wait for the window to load, then hide loading and initialize charts
+  window.addEventListener('load', function() {
+      hideLoading();
+      initializeCharts();
+  });
+
+  // Also resize charts when window is resized
+  window.addEventListener('resize', function() {
+    setTimeout(resizeCharts, 100);
+  });
+
+  // Additional resize after a longer delay to ensure all content is loaded
+  setTimeout(function() {
+    resizeCharts();
+  }, 2000);
+</script>
+
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "right.html" %}
+{% load static %}
+{% block extra_head %}
+    
+{% endblock %}
+
+
+{% block content %}
+ <!--Based on the plot type, system will decide to show which dropdown menu-->
+<script type="text/javascript">
+    $(document).ready(function() {
+        var plotT = "{{plotType}}";
+        if(plotT=="boxplotT"){
+            
+            document.getElementById("geneForm").style.display = "none";
+            document.getElementById("sampleForm").style.display="block";
+            
+        }else{
+            document.getElementById("heatForm").style.display = "block";
+            document.getElementById("sampleForm").style.display="block";
+        }
+    });
+</script>
+<script type="text/javascript">
+    $( function() {
+        var availableTags = {{ geneList|default:"[]"|safe }};
+        $( "#removeGene" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+    }; })
+</script>
+<script type="text/javascript">
+    $( function() {
+        var availableTags = {{ searchGeneNames|default:"[]"|safe }};
+        $( "#addGene" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+    }; })
+</script>
+<script type="text/javascript">
+    $( function() {
+        var availableTags = {{ currentSamples|default:"[]"|safe }};
+        $( "#removeSample" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+    }; })
+</script>
+<script type="text/javascript">
+    $( function() {
+        
+        var availableTags = {{ addableSamples|default:"[]"|safe }};
+        $( "#addSample" ).autocomplete({
+        //minLength: 2,
+        source:function(request, response) {
+                var results = $.ui.autocomplete.filter(availableTags, request.term);
+                response(results.slice(0, 15));}
+        });
+
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+    }; })
+</script>
+
+<h1>BioPlot - plot</h1>
+<br/>
+
+<div class="row">
+    <div class="col-8 ">
+        <div id="sampleForm"  >
+           
+            <div class="border" >
+                <div class="row" >
+                    <div class="col-6">
+                        <form id= "sampleForm" method="post" name="removeSampleForm" action="{% url 'removeSampleX' %}" onsubmit="return required()" >
+                            {% csrf_token %}
+                                <b>Remove a sample from the list</b><br/>
+                                <input type="text" name="removeSample" id="removeSample" placeholder="e.g. 156R">
+                                
+                                <button type="submit" name="removeSampleButton" class="btn btn-outline-primary">Confirm</button>
+                        </form>   
+                    </div>
+                    <div class="col-6" >
+                        <form  id= "sampleForm2" method="post" name="addSampleForm" action="{% url 'addSampleX' %}" onsubmit="return required()" >
+                            {% csrf_token %}
+                            <b>Add a sample to the list</b><br/>
+                            <input type="text" name="addSample" id="addSample" placeholder="e.g. 156R">
+                            
+                            <button type="submit" name="addSampleButton" class="btn btn-outline-primary">Confirm</button>
+                        </form>   
+                    </div>
+                </div>
+            </div>
+            <br>
+        </div>
+
+        
+        <br/>
+
+
+
+       
+       
+    </div>
+
+    <div class="col-2 ">
+       
+
+    </div>
+</div>
+
+<hr/>
+
+
+<!--Present the plot-->
+<!--Alert users if no match gene or no gene in the plotting list-->
+<div >
+    {% if geneError %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>Gene Error:</strong> {{geneError}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {% endif %}
+    
+    {% if sampleError %}
+    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+        <strong>Sample Error:</strong> {{sampleError}}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {% endif %}
+    
+    {% if notMatch %}
+    <div class="alert alert-info" role="alert">
+        {{notMatch}}
+    </div>
+    {% endif %}
+    
+    {% if noGene %}
+    <div class="alert alert-danger" role="alert">
+        {{noGene}}
+    </div>
+    {% endif %}
+</div>
+<br/>
+
+<div class="c1 " id="no">
+    {% if plot %}
+        <div class="show_img border" style="overflow: auto;">
+            {{ plot|safe }}
+        </div>
+    {% endif %}
+</div>
+<br/>
+<!--Button of going back to home page-->
+<div id="return_window" >
+    <a class="btn btn-outline-primary" href="{% url 'plot_index' %}">Return Plot Tool with Expression </a>
+    <a class="btn btn-outline-primary" href="{% url 'plot_without_expression' %}">Return Plot Tool without Expression </a>
+    <a class="btn btn-outline-primary" href="{% url 'plot_mutation_cnv' %}">Return Mutation & CNV Plot </a>
+          
+</div>
+
+<br/><br/>
+
+{% endblock %}

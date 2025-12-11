@@ -1,0 +1,112 @@
+
+{% extends "right.html" %}
+
+{% block content %}
+<!--Main function-->
+<script type="text/javascript">
+    function required() {
+        var text = document.forms["form1"]["sampleIdSelect"].value;
+        var file = document.forms["form1"]["fileData"].value;
+        var annotations = document.forms["form1"]["annotations"].value;
+        
+        if(text == "" && file == "" ){
+            alert("Please enter sample name or upload a file");
+            return false;
+        }
+        if(annotations =="noAr" ){
+            alert("Please select annotations");
+            return false;
+        }
+        return true;
+    }
+</script>
+
+<div class="row " id="search_window"  >
+    <div class="col-md-6">
+        <div class="card border-primary mb-3" >
+            <div class="card-body text-primary">
+                <div class='card-header'>
+                    <h3>Infer genotype-phenotype relationship without Expression </h3>
+                </div>
+                <br>
+                
+             
+                <form method="post" action="{% url 'sample_plot' %}" name="form1"
+                    onsubmit="return required()" enctype="multipart/form-data">
+                    
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <h5>Input Sample ID list </h5>
+                        
+                        <p />
+                        <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
+                                placeholder="e.g.
+156R
+201.1A
+201.2A
+472M
+162R
+224R
+224R Cx" id="searchSample" ></textarea>
+                        <br/>
+                        
+                        
+                        <hr style="color:grey; ">
+                        <h5>Or upload a file for sample ID list</h5>
+                         <p>Supported formats text, csv, excel (click sample Example Files below)</p>
+                         
+                         {% load static %}
+                        <table style="width:500px ;color:grey"> 
+                             <tr>
+                                 <th>
+                                     <a href="{% static 'SampleID Text Example File.txt' %}" target="_blank">
+                                     <u>Text Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'SampleID CSV Example File.csv' %}" target="_blank">
+                                     <u>CSV Format</u></a>
+                                 </th>
+                                 <th>
+                                     <a href="{% static 'SampleID Excel Example File.xlsx' %}" target="_blank">
+                                     <u>Excel Format</u></a>
+                                 </th>
+                             </tr>
+                         </table>
+                         <br/>
+                 
+                         <input type="file" id="fileData" name="fileData" class="inputGene" />
+                         <br/>
+                         {{errorFile}}
+                        
+                        <hr style="color:grey">
+                        <!--Dropdown menu for heatmap-->
+                        <h5> Add Annotations: &nbsp</h5>
+                        <div id = "myList" name="annotations" >
+                            
+                                <select id = "myList" name="annotations">
+                                    <option id="noAr" value="noAr">Please select annotations</option>
+                                    <option id="withMarkers" value="withMarkers">Biomarkers</option>
+                                    <option id="withHostType" value="withHostType">Host Types</option>
+                                    <option id="withTreatment" value="withTreatment">Treatment Prior to Specimen Collection</option>
+                                    <option id="withMarkersHost" value="withMarkersHost">Biomarkers & Host Types</option>
+                                    <option id="withMarkersTreat" value="withMarkersTreat">Biomarkers & Treatment Prior to Specimen Collection</option>
+                                    <option id="withHostTreat" value="withHostTreat">Treatment Prior to Specimen Collection & Host Types</option>
+                                    <option id="all" value="all">All</option>
+                                
+                                </select>
+                        </div>
+
+                        <hr style="color:grey">
+                        
+                        
+                        <button type="submit" name="sample_plot" class="btn btn-outline-primary">Submit</button> &nbsp
+                        <button type="reset" class="btn btn-outline-primary">Clear</button>
+
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

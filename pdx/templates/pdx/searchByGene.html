@@ -1,0 +1,122 @@
+
+{% extends 'right.html' %}
+
+{% load django_tables2 %}
+{% load crispy_forms_tags %}
+{% load crispy_forms_filters %}
+{% load render_table from django_tables2 %}
+
+{% block content %}
+
+<br>
+
+<div class="row" id="search_window">
+    <div class="col-md-6">
+        <!-- First Search Card -->
+        <div class="card border-primary mb-3">
+            <div class="card-body text-primary">
+                <div class="card-header">
+                    <h5 class="card-title">Search by one of the IDs below</h5>
+                </div>
+
+                <div class="card-form" style="margin:20px">
+                    <form role="search" action="{% url 'gene_result' %}" method="get" id="genesearchform">
+                        <div class="row">
+                            <div class="col" style="text-align: right;">
+                                Search by Gene Symbol
+                                <br><br>
+                                Or/And
+                                <br><br>
+                                Search By CNV Call Type 
+                            </div>
+
+                            <div class="col">
+                                <input type="search" class="form-control" placeholder="Search By Gene Symbol" name="gene" id="genesearch">
+                                <br><br>
+                                <select name="cnv_call" class="form-control">
+                                    <option selected style="color: grey">Search By CNV Call Type</option>
+                                    {% for cnv in cnv_call %}
+                                        <option id="cnv_call" value="{{ cnv }}">{{ cnv }}</option>
+                                    {% endfor %}
+                                </select>
+                                <br><br>
+                            </div>
+                        </div>
+                        <a class="btn btn-outline-primary float-right" href="{% url 'search_by_gene' %}">Clear</a> 
+                        <button type="submit" class="btn btn-outline-primary float-right" style="text-align: right;">Search</button>
+                    </form>
+                </div>
+            </div>    
+        </div>
+
+        <!-- Second Search Card -->
+        <div class="card border-primary mb-3">
+            <div class="card-body text-primary">
+                <div class="card-header">
+                    <h5 class="card-title">Search by one of the IDs below</h5>
+                </div>
+
+                <div class="card-form" style="margin:20px">
+                    <form role="search" action="{% url 'gene_result' %}" method="get" id="genesearchform">
+                        <div class="row">
+                            <div class="col" style="text-align: right;">
+                                Search by Mutations Type
+                                <br><br>
+                                Or/And
+                                <br><br>
+                                Search by Gene Symbol
+                            </div>
+
+                            <div class="col">
+                                <select name="mutations" class="form-control">
+                                    <option selected style="color: grey">Search By Mutations Type</option>
+                                    {% for consequence in consequence %}
+                                        <option id="consequence" value="{{ consequence }}">{{ consequence }}</option>
+                                    {% endfor %}
+                                </select>
+                                <br><br>
+                                <input type="search" class="form-control" placeholder="Search By Gene Symbol" name="gene" id="genesearch2">
+                                <br><br>
+                            </div>
+                        </div>
+                        <a class="btn btn-outline-primary float-right" href="{% url 'search_by_gene' %}">Clear</a> 
+                        <button type="submit" class="btn btn-outline-primary float-right" style="text-align: right;">Search</button>
+                    </form>
+                </div>
+            </div>    
+        </div>     
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    $(function() {
+        $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+            var tabId = $(e.target).attr('href');
+            localStorage.setItem('lastTab', tabId);
+        });
+    
+        var lastTab = localStorage.getItem('lastTab');
+        if (lastTab) {
+            $('a[href="' + lastTab + '"]').tab('show');
+        }
+    });
+</script>
+
+<script> 
+    $(function() {
+        $("#genesearch").autocomplete({
+            source: "{% url 'search_by_gene' %}",
+            minLength: 1,
+        });
+
+        $("#genesearch2").autocomplete({
+            source: "{% url 'search_by_gene' %}",
+            minLength: 1,
+        });
+    });
+</script>
+{% endblock %}
+

@@ -1,0 +1,75 @@
+
+ {% load static %}
+
+
+<footer style="background-color: white;">
+  <style>
+    .footer-brand-logos {
+        margin: 0 auto;
+        width: 960px; 
+        height: 56px; 
+        text-align: justify;
+        background-color: #ffff; 
+    }
+
+    .footer-brand-logos:after {
+        content: ' ';
+        display: inline-block;
+        width: 100%;
+        padding: 20px;
+    }
+
+    .footer-brand-logos * {
+        padding: 0;
+        margin: 0;
+    }
+
+    .footer-brand-logos img {
+        /* height: 76px;         */
+        height: 100px; 
+    }
+
+    .footer-brand-logos a {
+        text-decoration: none;
+        display: inline-block;
+        padding: 20 20px;
+    }
+    .hr-footer{
+      background-color: #3386ff; 
+      color:#3386ff
+    }
+    
+    .center {
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+      width: 100%;
+    }
+  </style>
+
+  <hr class= "hr-footer" style ="background-color: #3386ff; color:#3386ff " >
+
+
+  <div class="footer-brand-logos">
+     
+    <!-- Monash Uni -->
+    <!--<a href="https://www.monash.edu/">
+        <img src="{% static 'pics/Monash_Uni.png' %}">
+    </a>-->
+  
+    <!-- Peter Mac -->
+    <!--<a href="https://www.petermac.org/">
+        <img src="{% static 'pics/peter_mac_logo_white_v1.png' %}" alt="">
+    </a>-->
+  
+    <!-- Mural -->
+    <a href="">
+        <!--<img src="{% static 'pics/Dynamic-Creations-Website_MURAL-logo-1000x710.jpg' %}">-->
+        <img src="{% static 'pics/MURAL_logo_colour2.png' %}" class = "center">
+    </a>
+  
+   
+  
+  </div>
+  <!-- END FOOTER BRAND LOGOS -->
+</footer>
