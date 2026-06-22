@@ -1,56 +1,43 @@
-<div class="btn-group-vertical" >
-    <!--<img class="asiaMap" src="jsp/img/Asia-Map-for-RAPID.gif" width="450px"
-        style="margin-left: 10px; float: right"> -->
-    <a class="btn btn-primary btn-lm btn-block" style = "margin:10px; " href="{% url 'index' %}"  role="button">  Home   </a>
+<div class="d-flex flex-column w-100 pr-2 mx-auto mt-4" style="max-width: 280px;">
+    
+    <a class="btn btn-primary btn-block mb-3 shadow-sm" href="{% url 'index' %}" >Home</a>
 
-    <div class="btn btn-primary btn-lm btn-block" style = "margin:10px; ">
-        <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <div class="dropdown mb-3 w-100">
+        <button type="button" class="btn btn-primary btn-block dropdown-toggle shadow-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
             Search
         </button>
-        <div class="dropdown-menu">
-            <a class="dropdown-item " href="{% url 'search_by_id' %}"> Search by IDs</a>
-            <a class="dropdown-item" href="{% url 'search_by_gene' %}">Search by Gene</a>
-            
+        <div class="dropdown-menu w-100 shadow">
+            <a class="dropdown-item" href="{% url 'search_by_id' %}" >Search by IDs</a>
+            <a class="dropdown-item" href="{% url 'search_by_gene' %}" >Search by Gene</a>
         </div>
     </div>
 
-    <a class="btn btn-primary btn-lm btn-block" style = "margin:10px; " href="{% url 'overview' %}"  role="button">Browse</a>
-   
-    <div class="btn btn-primary btn-lm btn-block" style = "margin:10px; ">
-      <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-        Annotation Tool
-      </button>
-      <div class="dropdown-menu">
-          <a class="dropdown-item " href="{% url 'add_patient' %}"> Patient</a>
-          <a class="dropdown-item" href="{% url 'add_sample' %}">Tumour & Clinical details</a>
-          <a class="dropdown-item" href="{% url 'add_pdx_sample' %}">PDX & PDXBiomarker details</a>
-          
-      </div>
-  </div>
+    <a class="btn btn-primary btn-block mb-3 shadow-sm" href="{% url 'overview' %}" onclick="triggerLoadingSpinner()">Browse</a>
 
-  <div class="btn btn-primary btn-lm btn-block" style = "margin:10px; ">
-    <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-      Update Data
-    </button>
-    <div class="dropdown-menu">
-        <a class="dropdown-item " href="{% url 'browse_update_pdx' %}"> View & Update</a>
-        
+    <div class="dropdown mb-3 w-100">
+        <button type="button" class="btn btn-primary btn-block dropdown-toggle shadow-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            Annotation Tool
+        </button>
+        <div class="dropdown-menu w-110 shadow">
+            <a class="dropdown-item" href="{% url 'add_patient' %}" >Patient</a>
+            <a class="dropdown-item" href="{% url 'add_sample' %}" >Tumour & Clinical details</a>
+            <a class="dropdown-item" href="{% url 'add_pdx_sample' %}" >PDX & PDXBiomarker details</a>
+        </div>
     </div>
-</div>
 
-  <div class="btn btn-primary btn-lm btn-block" style = "margin:10px; ">
-    <button type="button" class="btn btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-      Plot Tool
-    </button>
-    <div class="dropdown-menu">
-        <a class="dropdown-item " href="{% url 'plot_index' %}"> With gene expression</a>
-        <a class="dropdown-item" href="{% url 'plot_without_expression' %}">Without gene expression</a>
-        <a class="dropdown-item" href="{% url 'plot_mutation_cnv' %}">Mutation & CNV Plot</a>
-        
+    <a class="btn btn-primary btn-block mb-3 shadow-sm" href="{% url 'browse_update_pdx' %}" onclick="triggerLoadingSpinner()">Update</a>
+
+    <div class="dropdown mb-3 w-100">
+        <button type="button" class="btn btn-primary btn-block dropdown-toggle shadow-sm" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            Plot Tool
+        </button>
+        <div class="dropdown-menu w-110 shadow">
+            <a class="dropdown-item" href="{% url 'plot_index' %}" onclick="triggerLoadingSpinner()">With gene expression</a>
+            <a class="dropdown-item" href="{% url 'plot_without_expression' %}" onclick="triggerLoadingSpinner()">Without gene expression</a>
+            <a class="dropdown-item" href="{% url 'plot_mutation_cnv' %}" onclick="triggerLoadingSpinner()">Mutation & CNV Plot</a>
+        </div>
     </div>
-</div>
 
-    <!--<a class="btn btn-primary btn-lm btn-block" style = "margin:10px; " href="{% url 'source' %}"  role="button">Source</a>-->
-    <a class="btn btn-primary btn-lm btn-block" style = "margin:10px; " href="{% url 'statistics' %}"  role="button">Summary</a>
-    <!-- <a class="btn btn-primary btn-lm btn-block" style = "margin:10px; " href="{% url 'overview' %}"  role="button">Download</a>  -->
+    <a class="btn btn-primary btn-block mb-3 shadow-sm" href="{% url 'statistics' %}" onclick="triggerLoadingSpinner()">Summary</a>
+    
 </div>

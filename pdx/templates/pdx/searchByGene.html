@@ -7,6 +7,16 @@
 {% load render_table from django_tables2 %}
 
 {% block content %}
+<!-- Full-Screen Loading Overlay (Hidden by default) -->
+<div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
+    <!-- Bootstrap Spinner -->
+    <div class="spinner-border" style="width: 4rem; height: 4rem; color: #3987fc;" role="status">
+        <span class="sr-only">Loading...</span>
+    </div>
+    <!-- Loading Message -->
+    <h4 style="margin-top: 20px; color: #0f4392dd; font-weight: bold;">Searching Database & Compiling results...</h4>
+    <p style="color: #6c757d; font-size: 16px;">This process involves analyzing complex genetic data and may take a moment.</p>
+</div>
 
 <br>
 
@@ -34,10 +44,16 @@
                                 <input type="search" class="form-control" placeholder="Search By Gene Symbol" name="gene" id="genesearch">
                                 <br><br>
                                 <select name="cnv_call" class="form-control">
-                                    <option selected style="color: grey">Search By CNV Call Type</option>
+                                    <option selected style="color: grey">--Select CNV Calls--</option>
+				     {% for call in cnv_call %}
+                                                <option value="{{ call.raw }}">{{ call.display }}</option>
+                                      {% endfor %}
+
+				    {% comment %} commented by SK
                                     {% for cnv in cnv_call %}
                                         <option id="cnv_call" value="{{ cnv }}">{{ cnv }}</option>
                                     {% endfor %}
+				    {% endcomment %}
                                 </select>
                                 <br><br>
                             </div>
@@ -69,10 +85,15 @@
 
                             <div class="col">
                                 <select name="mutations" class="form-control">
-                                    <option selected style="color: grey">Search By Mutations Type</option>
+                                    <option selected style="color: grey">--Select Mutations--</option>
+				    {% for item in consequence %}
+                                                <option value="{{ item.raw }}">{{ item.display }}</option>
+                                    {% endfor %}
+				    {% comment %} commented by SK
                                     {% for consequence in consequence %}
                                         <option id="consequence" value="{{ consequence }}">{{ consequence }}</option>
                                     {% endfor %}
+				    {% endcomment %}
                                 </select>
                                 <br><br>
                                 <input type="search" class="form-control" placeholder="Search By Gene Symbol" name="gene" id="genesearch2">
@@ -118,5 +139,33 @@
         });
     });
 </script>
+<!-- NEW: Loading Spinner Script (Multi-Form Support) -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const loadingOverlay = document.getElementById("loading-overlay");
+
+        // Find ALL forms inside the search_window (in case you have multiple cards)
+        const searchForms = document.querySelectorAll("#search_window form");
+
+        searchForms.forEach(function(searchForm) {
+            searchForm.addEventListener("submit", function() {
+                // 1. Show the overlay
+                loadingOverlay.style.display = "flex";
+
+                // 2. Find the specific submit button for the form that was just clicked
+                const submitBtn = searchForm.querySelector('input[type="submit"], button[type="submit"]');
+                if (submitBtn) {
+                    // Small delay ensures the form submits before disabling
+                    setTimeout(() => {
+                        submitBtn.disabled = true;
+                        submitBtn.value = "Searching...";
+                        submitBtn.innerText = "Searching...";
+                    }, 10);
+                }
+            });
+        });
+    });
+</script>
+
 {% endblock %}
 

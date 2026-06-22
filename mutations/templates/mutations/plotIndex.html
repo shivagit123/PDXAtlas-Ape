@@ -122,16 +122,15 @@
                             <h5>Input Sample ID list(one sample ID per line) </h5>
                             
                             <p />
-                            <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
-                                    placeholder="e.g.
-156R
+			    <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample" id="searchSample" placeholder="Enter sample IDs here...">156R
 201.1A
+201.1A Cx
 201.2A
-472M
+27.1A
 162R
 224R
-224R Cx
-(please leave blank if select all)" id="searchSample" ></textarea>
+224R Cx</textarea>
+
                             <br/>
                             
                             <hr style="color:grey; ">
@@ -210,7 +209,7 @@
                                 var defaultGene = document.getElementById("defaultGene").checked;
                                 var annotations = document.forms["form1"]["annotations"].value;
                                 var plotType = document.querySelector('input[name="plotType"]:checked').value;
-                                
+                                // 1. Validation Checks...
                                 if(text == "" && file == "" && !defaultGene ){
                                     alert("Please enter gene names, upload a file, or use default genes");
                                     return false;
@@ -224,6 +223,30 @@
                                     alert("Gene list must be less than 500 lines. Please reduce the number of lines.");
                                     return false;
                                 }
+				
+				// --- ADD THIS NEW BLOCK ---
+    				// 2. Trigger the Spinner!
+    				// If the code reaches this point, all validation has passed. 
+    				// We unhide the universal spinner right before the form submits to the server.
+    				var loadingOverlay = document.getElementById('universal-loading-overlay');
+    				if (loadingOverlay) {
+        
+        				// Optional: Change the text specifically for plotting so the user knows what's happening!
+        				var loadingText = loadingOverlay.querySelector('h4');
+        				if (loadingText) {
+            					loadingText.innerText = "Generating Plot...";
+        				}
+        				var loadingSubText = loadingOverlay.querySelector('p');
+        				if (loadingSubText) {
+            					loadingSubText.innerText = "This may take a moment depending on the gene list and sample size.";
+        				}
+        
+        				// Turn the spinner on
+        				loadingOverlay.style.display = 'flex';
+    				}
+    				// ---------------------------
+				
+				// 3. Submit the form 
                                 return true;
                             }
                             

@@ -101,7 +101,7 @@ python manage.py runserver
 
 ## 📁 Project Structure
 
-    mural_InternalV1_Melb216/
+    pdxatlas_prod/
     ├── clinical/
     ├── pdx/
     ├── mutations/
@@ -118,5 +118,5 @@ python manage.py runserver
 
 ## 📬 Contact
 
--   **Keerthikumar Shivakumar** -- Shivakumar.Keerthikumar@petermac.org\
+-   **Keerthikumar Shivakumar** -- Shivakumar.Keerthikumar@petermac.org
 -   **Yuchen Wu** -- chnyuchen.wu@gmail.com

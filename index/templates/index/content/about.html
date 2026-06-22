@@ -1,26 +1,46 @@
 {% extends 'land.html' %}
-{% block main_body %}
-{% load static %}
 
-<body>
+{% load static %}
+{% block center_col_width %}col-md-7{% endblock %}
+<!--<div class="row mt-4"> -->
+{% block main_body %}
+{% comment %}
+<style>
+    /* Controls the font size for all paragraphs in the main about section */
+    .custom-about-text p {
+        font-size: 18px; /* Change this number to make it larger or smaller */
+        line-height: 1.6; /* Adds nice breathing room between lines */
+    }
+
+    /* Controls the font size for the right sidebar container */
+    .custom-sidebar-text {
+        font-size: 14px; /* Change this number for the sidebar text */
+    }
+</style>
+{% endcomment %}
+  <div class="mt-4 pr-lg-4 text-justify">
+    	
+
+	    <!--<body> -->
     <!-- About Section -->
     <div>
-        <h3 > &nbsp;&nbsp;About the PDX-Atlas</h3>          
+        <h3>About the PDX-Atlas</h3>          
         <hr>
-        <p >Patient-derived xenograft (PDX) models are used to study tumour biology, identify mechanisms of drug resistance and test therapeutic targets. During the process of generating and using PDXs, a vast array of information is collected. This includes patient clinical details, the fate of tumours grafted into mice, the genomic and transcriptomic features of tumours, and the responses of PDXs to drug treatment. Lab technicians, clinicians and researchers may record these data in different formats that lack standardization and are difficult to share between researchers and laboratories
+        <p>Patient-derived xenograft (PDX) models are used to study tumour biology, identify mechanisms of drug resistance and test therapeutic targets. During the process of generating and using PDXs, a vast array of information is collected. This includes patient clinical details, the fate of tumours grafted into mice, the genomic and transcriptomic features of tumours, and the responses of PDXs to drug treatment. Lab technicians, clinicians and researchers may record these data in different formats that lack standardization and are difficult to share between researchers and laboratories
         </p>
         <p>To facilitate data sharing and visualisation of genotype-phenotype connections between PDXs, we developed a user-friendly web-based compendium known as PDX-Atlas. It integrates clinical, experimental, genomic and transcriptomic data from cohorts of PDXs. PDX-Atlas was developed using the free, open-source Django web application framework using MySQL as backend data storage system. PDX-Atlas incorporates search, browse, download and visualization functions to connect and identify associations between genotype/phenotype and drug response to identify candidate targets with the click of button. The database meets the PDX-Minimal Information (PDX-MI) standards set by PDX consortium community to aid data submissions and sharing across the research laboratories. 
         </p>
-        <p>Currently, PDX-Atlas hosts >50 PDXs collected from 30 prostate cancer patients from the Melbourne Urological Research Alliance (MURAL; https://t.co/GcC0osoUiK) as a user-friendly interface to access these data. PDX-Atlas is also a discovery tool for elucidating the molecular basis of therapy resistance in cancer, facilitating the development of novel therapeutics to improve the outcomes of cancer patients.
+        <p>Currently, PDX-Atlas hosts >50 PDXs collected from 30 prostate cancer patients from the Melbourne Urological Research Alliance <a href="https://t.co/GcC0osoUiK" target="_blank" rel="noopener noreferrer">(<u>MURAL</u>)</a> as a user-friendly interface to access these data. PDX-Atlas is also a discovery tool for elucidating the molecular basis of therapy resistance in cancer, facilitating the development of novel therapeutics to improve the outcomes of cancer patients.
         </p>
          
     </div>
     
     <!-- latest News-->
-    <div>
+    <div class="mt-5 mb-5">
+    
+      
+      <h3 class="aboutCite">Acknowledgements</h3>
       <hr>
-
-      <h3 class="aboutCite">&nbsp;&nbsp; Acknowledgement</h3>
       <p>We acknowledge the Traditional Owners of the lands on which these studies take place and pay our respects to their Elders, past and present. We thank the patients, families, and consumers who support our research. We also thank the patient representatives, clinical co-ordinators, scientists, clinicians, pathologists and committee members who contribute to the Melbourne Urological Research Alliance (MURAL), kConFab, and CASCADE.
       </p>
       <p>The Melbourne Urological Research Alliance cohort of PDXs has been supported by funding from the Movember Foundation Global Action Plan 1 PDX Project; National Health and Medical Research Council; the Victorian Government; Cancer Council Victoria; Prostate Cancer Foundation of Australia; EJ Whitten Foundation; the Peter and Lyndy White Foundation; Rotary Club of Manningham; and TissuPath Pathology.
@@ -30,9 +50,13 @@
       <p>To request access to MURAL PDXs and/or biospecimens, researchers should contact Dr. Melissa Papargiris, MURAL Project Manager (melissa dot papargiris at monash dot edu) to initiate an expression of interest. Researchers need to provide evidence of institutional ethics approvals to experiment with human PDXs and research will be conducted under the conditions of a material/data transfer agreement.
       </p> 
     </div>
- 
-   
-</body>
-
-
+   </div>
+   {% endblock %}
+   {% block right_sidebar %}
+	<div class="col-md-3 mt-4 mt-md-0">
+  
+    <div class="card border-light shadow-sm p-3 mb-5 bg-white rounded">
+        {% include 'rightSide.html' %}
+    </div>
+</div>
 {% endblock %}

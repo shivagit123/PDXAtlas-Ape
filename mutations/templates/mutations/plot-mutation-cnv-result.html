@@ -6,7 +6,91 @@
 
 
 {% block content %}
+<!-- jQuery UI CSS and JS for autocomplete -->
+<script src="https://code.jquery.com/jquery-3.6.0.js"></script>
+<link rel="stylesheet" href="//code.jquery.com/ui/1.13.0/themes/base/jquery-ui.css">
+<script src="https://code.jquery.com/ui/1.13.0/jquery-ui.js"></script>
+<!--- added by Shiva as the old autocomplete is not working and cleaned up the code too -->
 
+<script type="text/javascript">
+    $(document).ready(function() {
+
+        // 1. Remove Sample Autocomplete
+        var removeSampleTags = {{ currentSamples|default:"[]"|safe }};
+        $("#removeSample").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(removeSampleTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        // 2. Add Sample Autocomplete
+        var addSampleTags = {{ addableSamples|default:"[]"|safe }};
+        $("#addSample").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(addSampleTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        // 3. Remove Gene Autocomplete
+        var removeGeneTags = {{ geneList|default:"[]"|safe }};
+        $("#removeGene").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(removeGeneTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        // 4. Add Gene Autocomplete
+        var addGeneTags = {{ searchGeneNames|default:"[]"|safe }};
+        $("#addGene").autocomplete({
+            source: function(request, response) {
+                var results = $.ui.autocomplete.filter(addGeneTags, request.term);
+                response(results.slice(0, 15));
+            }
+        });
+
+        // Custom filter function for "Starts With" matching
+        $.ui.autocomplete.filter = function (array, term) {
+            var matcher = new RegExp("^" + $.ui.autocomplete.escapeRegex(term), "i");
+            return $.grep(array, function (value) {
+                return matcher.test(value.label || value.value || value);
+            });
+        };
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function(){
+
+        // Added default empty arrays to prevent syntax crashes
+        var geneList = {{ geneList|default:"[]"|safe }};
+        var currentSamples = {{ currentSamples|default:"[]"|safe }};
+
+        var data = {
+            "pass": "success",
+            "geneList": geneList,
+            "currentSamples": currentSamples
+        };
+
+        // Stringify the data and assign it to the hidden input (done just once!)
+        var jsonData = JSON.stringify(data);
+        var dataInput = document.getElementById("jsonData");
+
+        if (dataInput) {
+            dataInput.value = jsonData;
+        }
+    });
+</script>
+
+
+
+
+
+
+
+{% comment %}
 <!-- jQuery UI CSS and JS for autocomplete -->
 <link rel="stylesheet" href="//code.jquery.com/ui/1.13.0/themes/base/jquery-ui.css">
 <script src="https://code.jquery.com/ui/1.13.0/jquery-ui.js"></script>
@@ -106,16 +190,40 @@
     
     });
 </script>  
+{% endcomment %}
+
 
 <h1>Heatmap Plot</h1>
 <br/>
 
 <!-- Updated Remove/Confirm Button on Oct 13--> 
 <div class="row" >
-    <div class="col-8 ">
+    <div class="col-8">
+	     <div id="sampleFormContainer">
+
+                <!--<div class="alert alert-info alert-dismissible fade show" role="alert" style="display: block !important; opacity: 1 !important; visibility: visible !important; font-size: 15px; padding: 12px 20px; border-left: 5px solid #17a2b8;">
+                <strong><span style="font-size: 1.1em;">ℹ️</span> Quick Tip:</strong> Users can add or remove genes and samples from the listed features to customize the displayed plot.
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="padding: 12px 20px;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+		</div>-->
+		<div class="alert alert-info shadow-sm mb-4" role="alert" style="max-width: 800px;">
+                        <strong>💡 Quick Tip:</strong> Users can quickly add or remove specific genes, or samples below to fine-tune this visualization.
+                    </div>
+        <!-- Accordion-Style Clickable Header Button -->
+            <button class="btn btn-primary btn-block text-left mb-2" type="button" data-toggle="collapse" data-target="#collapsePlotSettings" aria-expanded="true"
+                    aria-controls="collapsePlotSettings" style="font-size: 1.25rem; font-weight: 500;">
+                ⚙️ Collapsible Form Settings
+                <span style="float: right;">▼</span>
+            </button>
+
+            <!-- Collapsible wrapper -->
+            <div class="collapse show" id="collapsePlotSettings">
+                <div class="border p-3" >
+    
         
-        <div id="sampleForm">
-            <div class="border" >
+       <!-- <div id="sampleForm">
+       <div class="border"> -->
                 <form id= "sampleForm" method="post" name="removeSampleForm" action="{% url 'removeSampleNewTest' %}"  onsubmit="return submitForm(event)" >
                     {% csrf_token %}
                     <input type="hidden" name="jsonData" id="jsonData" >
@@ -141,17 +249,29 @@
                             <b>Remove a sample from the list</b><br/>
                             <input type="text" name="removeSample" id="removeSample" placeholder="e.g. 156R">
                             </div>
+			     <!-- Added by SK to accomodate all the dsiplayed samples -->
+                            <div class="col-6">
+                                {% if addableSamples|length > 0 %}
+                                        <b>Add a sample to the list</b><br/>
+                                        <input type="text" name="addSample" id="addSample" placeholder="e.g. 156R">
+                                {% else %}
+                                        <b>All samples displayed</b><br/>
+                                {% endif %}
+                            </div>
+
+			    <!--
                             <div class="col-6">
                             <b>Add a sample to the list</b><br/>
                             <input type="text" name="addSample" id="addSample" placeholder="e.g. 156R"> 
-                            </div>
+			    </div> -->
                         </div>
                     </div>
 
                 <br>
                 <button type="submit" name="removeSampleButton" class="btn btn-outline-primary" >Confirm</button>
             </form>
-                          
+             
+       </div> <!--Colllapse show div -->
                            
         </div>
      <br>
@@ -212,9 +332,9 @@
     {% else %}
    
     <div class="row" >
-        <div >
+        <div class="col-12" >
         <h3>Interactive Customizable Mutations Plot</h3>
-        
+     	{% comment %}   
         <!-- Download Icon-->
         <a href="{% static 'pics/M&C_mutation.png' %} " download>
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
@@ -227,6 +347,24 @@
         <!-- Mut Plot-->
         <img  src = "{% static 'pics/M&C_mutation.png' %} "   alt="The Mut plot is not shown"  >
         </div>
+	{% endcomment %}
+	<div class="mb-2">
+                <a href="{% static plot_path %}" download="{{ plot_filename }}" class="btn btn-sm btn-outline-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 8l-4 4-4-4h3v-6h2v6h3z"/>
+                        <path d="M0 0h24v24h-24z" fill="none"/>
+                    </svg>
+                    Download Plot
+                </a>
+            </div>
+
+            <div class="border" style="overflow: auto; max-width: 100%; max-height: 80vh; background: white; padding: 10px;">
+                <img src="{% static plot_path %}"
+                     alt="The Mut plot is not shown"
+                     style="display: block; max-width: none;  height: auto; margin: 0 auto;">
+
+            </div>
+
     </div>
     </div>
     {% endif %}

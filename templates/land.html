@@ -1,80 +1,92 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-225LZ73Q6F"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-225LZ73Q6F');
+    </script>
+    
     {% load static %}
     {% load django_tables2 %}
     {% load crispy_forms_tags %}
     {% load crispy_forms_filters %}
     {% load render_table from django_tables2 %}
-    
+
     {% block head %}{% endblock %}
-    
+
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>{% block title %}{% endblock %}</title>
 
-    <!-- Bootstrap CSS (Local) -->
     <link rel="stylesheet" href="{% static 'css/bootstrap.css' %}">
-    
-    <!-- jQuery UI CSS -->
+
     <link rel="stylesheet" href="//code.jquery.com/ui/1.13.0/themes/base/jquery-ui.css">
-    
-    <!-- Custom CSS -->
+
     <link rel="stylesheet" type="text/css" href="{% static '/css/about.css' %}">
 
-    <!-- Extend block css -->
     {% block css %}{% endblock %}
 </head>
 
 <body style="display: flex; display: -webkit-flex; min-height: 100vh; flex-direction: column;">
-    
-    <!-- Header and spacer -->
+
+    <div id="global-click-spinner" class="d-none" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
+        <div class="spinner-border" style="width: 4rem; height: 4rem; color: #3987fc;" role="status"></div>
+        <h4 style="margin-top: 20px; color: #0f4392dd; font-weight: bold;">Fetching Data...</h4>
+        <p style="color: #6c757d; font-size: 16px;">Please wait while the server compiles your request.</p>
+    </div>
+
     <div class="logo-banner" style="text-align: left;">
-        <img src="{% static 'pics/PDXAtlas_banner.png' %}" alt="Banner" style="display: block; object-fit: contain;" />
+        <img src="{% static 'pics/PDXAtlas_banner.png' %}" alt="Banner" class="img-fluid" style="display: block; object-fit: contain;" />
     </div>
     <div class="p-3 mb-2 text-white" style="background-color: #3386ff"></div>
-
+    
     <main style="flex: 1">
         <div class="container-fluid">
+	   <!-- commented by SK 
+            <div class="row mt-2">
+                <div class="col-12">
+                    <div class="alert alert-warning alert-dismissible fade show shadow-sm mb-4" role="alert" style="border-left: 5px solid #ffc107; font-size: 1.05rem;">
+                        <strong>🚧 System Notice:</strong> The database is currently undergoing changes. Some data or features may be temporarily unavailable.
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                </div>
+	    </div>-->
+	    	
             <div class="row">
-                <!-- Left side -->
-                <div class="col" id="left-side">{% include "leftSideMenu.html" %}</div>
-                <!-- Main -->
-                <div class="col-8" id="main-content" style="display: none;">
+                <div class="col-md-2" id="left-side">{% include "leftSideMenu.html" %}</div>
+                
+                <div class="{% block center_col_width %}col-md-10{% endblock %} pl-md-4" id="main-content">
                     {% block main_body %}{% endblock %}
                     {% block content %}{% endblock %}
                 </div>
-                <!-- Right side -->
-                <div class="col" id="right-side">{% include "rightSide.html" %}</div>
+                
+                {% block right_sidebar %}{% endblock %}
             </div>
         </div>
     </main>
 
-    <!-- jQuery and Bootstrap JavaScript (Local) -->
+    {% include "footer.html" %}
+
     <script src="https://code.jquery.com/jquery-3.6.0.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"
             integrity="sha384-9/reFTGAW83EW2RDu2S0VKaIzap3H66lZH81PoYlFhbGU+6BZp6G7niu735Sk7lN"
             crossorigin="anonymous"></script>
     <script src="{% static 'js/bootstrap.bundle.js' %}"></script>
-    
-    <!-- jQuery UI -->
+
     <script src="https://code.jquery.com/ui/1.13.0/jquery-ui.js"></script>
 
     <script>
-        // Function to show the main content after the left and right sides have loaded
-        function showContent() {
-            document.getElementById('main-content').style.display = 'block';
+        function triggerLoadingSpinner() {
+            const spinner = document.getElementById('global-click-spinner');
+            if (spinner) {
+                spinner.classList.remove('d-none');
+            }
         }
-    
-        // Wait for the window to load, then show content
-        window.onload = function() {
-            showContent();
-        };
     </script>
 </body>
-
-<!-- Footer -->
-{% include "footer.html" %}
-
 </html>
