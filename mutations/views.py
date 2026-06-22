@@ -5,6 +5,7 @@ from clinical.models import *
 from django.db import connection
 
 import os
+import time
 import json
 import pandas as pd
 import warnings
@@ -169,7 +170,7 @@ def getPdxExpressionSub(currentSample):
     # Configure plot layout
     figure.update_layout(
         xaxis=dict(title_text="Sample Name", title_font={"size": 17}, title_standoff=25),
-        yaxis=dict(title_text="Gene Expression Values (CPM Counts)", title_standoff=25),
+        yaxis=dict(title_text="Expression values (in Counts per Million)", title_standoff=25),
         hoverlabel=dict(align='left')
     )
    
@@ -493,7 +494,8 @@ def sampleHeatmap(currentSamples, annotations, currentHost, currentMarkers, curr
         y=arDf.index,  # Sample IDs
         text=arDfstr_list,  # Original values for hover
         hovertemplate='Sample Name: %{y}<br>%{x}: %{text}',
-        colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+        #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+        colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # green & red changed to color blind friendly blue & vermillion/Orange
         zmin=0,  # Fix the range to match the colorscale
         zmax=1,  
         name='',
@@ -533,7 +535,8 @@ def sampleHeatmap(currentSamples, annotations, currentHost, currentMarkers, curr
         y=treatmentDf.index.tolist(),
         text=treatmentDf_str,
         hovertemplate='Sample Name: %{y}<br>%{x}: %{text}',
-        colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+        #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+        colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # green & red changed to color blind friendly blue & vermillion/Orange
         zmin=0,  # Fix the range to match the colorscale
         zmax=1,
         name='',
@@ -566,7 +569,8 @@ def _add_yn_legend(fig,x_pos= 1.05, y_start= 0.9):
         text="Y",
         showarrow=False,
         font=dict(size=12, color="black"),
-        bgcolor="#FF0100",  # New Y color
+        #bgcolor="#FF0100",  # New Y color
+        bgcolor="#D55E00",  # changed to vermillion/Orange
         bordercolor="black",
         borderwidth=1,
         borderpad=4,
@@ -580,7 +584,8 @@ def _add_yn_legend(fig,x_pos= 1.05, y_start= 0.9):
         text="N",
         showarrow=False,
         font=dict(size=12, color="white"),
-        bgcolor="#008001",  # New N color
+        #bgcolor="#008001",  # New N color
+        bgcolor="#0072B2",  # changed blue
         bordercolor="black",
         borderwidth=1,
         borderpad=4,
@@ -641,7 +646,8 @@ def _add_legend(fig, value1 = 'Y', value2 = 'N'):
     fig.add_trace(go.Scatter(
         x=[None], y=[None],
         mode='markers',
-        marker=dict(size=15, color='#FF0100', symbol='square'),  # New Y color
+        #marker=dict(size=15, color='#FF0100', symbol='square'),  # New Y color
+        marker=dict(size=15, color='#D55E00', symbol='square'),  # changed to vermillion/orange
         name=value1,
         showlegend=True,
         hoverinfo='skip'
@@ -649,7 +655,8 @@ def _add_legend(fig, value1 = 'Y', value2 = 'N'):
     fig.add_trace(go.Scatter(
         x=[None], y=[None],
         mode='markers',
-        marker=dict(size=15, color='#008001', symbol='square'),  # New N color
+        #marker=dict(size=15, color='#008001', symbol='square'),  # New N color
+        marker=dict(size=15, color='#0072B2', symbol='square'),  # changed to Blue
         name=value2,
         showlegend=True,
         hoverinfo='skip'
@@ -781,7 +788,7 @@ def plotHeatmapSample(data_markers,data_host,data_treat,annotations,currentSampl
             width=1000  # Set a fixed width for the entire figure
         )
         
-    fig.update_layout(height=700,autosize=True,)
+    fig.update_layout(height=900,autosize=True,)
     fig.update_layout(xaxis=dict(tickmode='linear',tickangle=45, autorange=True,),yaxis=dict(title_text="Sample ID", title_standoff=25,autorange=True),yaxis_nticks=len(currentSamples))
     #Hiding the colorscale of AR types
     fig.data[0].showscale = False
@@ -1130,7 +1137,7 @@ def plotBoxplot(df):
         figure.add_trace(go.Box(y=df[j], name=str(j)))
     
     figure.update_layout(xaxis=dict(title_text="Gene Name", title_font={"size": 17}, title_standoff=25),
-                            yaxis=dict(title_text="Gene Expression Values (CPM Counts)", title_standoff=25),
+                            yaxis=dict(title_text="Expression values (in Counts per Million)", title_standoff=25),
                             hoverlabel=dict(align='left'))
    
     div = opy.plot(figure, auto_open=False, output_type='div')
@@ -1175,8 +1182,8 @@ def plotHeatmapNoAr(samplesDf,currentSamples):
                     [0.7777777777777778, "rgb(244,109,67)"],
                     [0.8888888888888888, "rgb(215,48,39)"],
                     [1.0, "rgb(165,0,38)"]],
-        colorbar=dict(title='CPM(counts)'),
-        hovertemplate='Gene Name: %{y} <br>Sample Name: %{x}<br>Gene Expression Value: %{z}'))
+        colorbar=dict(title='Counts per Million'),
+        hovertemplate='Gene Name: %{y} <br>Sample Name: %{x}<br>Gene Expression Value: %{z:.3f}<extra></extra>'))#added by SK 
     
     fig.update_layout(
         title="Display Gene Expression ",
@@ -1247,7 +1254,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
             y=arDf.index.tolist(),
             text=arDfstr_list,
             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to blue & vermillion/orange
             zmin=0,  # Fix the range to match the colorscale
             zmax=1,
             name='',
@@ -1275,7 +1283,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
             z=heatmap_df.values.tolist(),
             x=heatmap_df.columns.tolist(),
             y=heatmap_df.index.tolist(),
-            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
             colorscale=[[0.0, "rgb(49,54,149)"],
                        [0.1111111111111111, "rgb(69,117,180)"],
                        [0.2222222222222222, "rgb(116,173,209)"],
@@ -1286,7 +1294,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                        [0.7777777777777778, "rgb(244,109,67)"],
                        [0.8888888888888888, "rgb(215,48,39)"],
                        [1.0, "rgb(165,0,38)"]],
-            colorbar=dict(title='CPM(counts)'),
+            colorbar=dict(title='Counts per Million'),
             name='',
             xgap=2,
             ygap=2
@@ -1295,14 +1303,16 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            marker=dict(size=20, color='#D55E00', symbol='square'),  # changed to vermillion/orange
             name='Y',
             showlegend=True
         ))
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            marker=dict(size=20, color='#0072B2', symbol='square'),  # changed to blue
             name='N',
             showlegend=True
         ))
@@ -1343,7 +1353,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             z=heatmap_df.values.tolist(),
                             x=heatmap_df.columns.tolist(),
                             y=heatmap_df.index.tolist(),
-                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                             #Setting the heatmap color
                             colorscale=[[0.0, "rgb(49,54,149)"],
                                         [0.1111111111111111, "rgb(69,117,180)"],
@@ -1355,7 +1365,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                                         [0.7777777777777778, "rgb(244,109,67)"],
                                         [0.8888888888888888, "rgb(215,48,39)"],
                                         [1.0, "rgb(165,0,38)"]],
-                            colorbar=dict(title='CPM(counts)'),
+                            colorbar=dict(title='Counts per Million'),
                             name=''), row=1, col=1)
         # Add treatment heatmap - will align to gene expression y-axis
         fig.add_trace(go.Heatmap(
@@ -1364,7 +1374,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             y=treatmentDf.index.tolist(),
                             text=treatmentDf_str,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,
                             name='',xgap=2,ygap=2), row=1, col=2)
@@ -1375,7 +1386,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             y=arDf.index.tolist(),
                             text=arDfstr_list,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,
                             name='',xgap=2,ygap=2), row=1, col=3)
@@ -1383,14 +1395,16 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            marker=dict(size=20, color= '#D55E00', symbol='square'),  # New Y color changed to color blind firendly
             name='Y',
             showlegend=True
         ))
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            marker=dict(size=20, color='#0072B2', symbol='square'),  # New N color changed to color blind friendly
             name='N',
             showlegend=True
         ))
@@ -1418,7 +1432,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             y=treatmentDf.index.tolist(),
                             text=treatmentDf_str,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,
                             name='',xgap=2,ygap=2), row=1, col=2)
@@ -1437,7 +1452,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             z=heatmap_df.values.tolist(),
                             x=heatmap_df.columns.tolist(),
                             y=heatmap_df.index.tolist(),
-                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                             #Setting the heatmap color
                             colorscale=[[0.0, "rgb(49,54,149)"],
                                         [0.1111111111111111, "rgb(69,117,180)"],
@@ -1449,20 +1464,22 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                                         [0.7777777777777778, "rgb(244,109,67)"],
                                         [0.8888888888888888, "rgb(215,48,39)"],
                                         [1.0, "rgb(165,0,38)"]],
-                            colorbar=dict(title='CPM(counts)'),
+                            colorbar=dict(title='Counts per Million'),
                             name=''), row=1, col=1)
         # Add legend for Y/N values and host types
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            marker=dict(size=20, color='#D55E00', symbol='square'),  # New Y color changed to color blind friendly
             name='Y',
             showlegend=True
         ))
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            marker=dict(size=20, color='#0072B2', symbol='square'),  # New N color changed to color blind friendly
             name='N',
             showlegend=True
         ))
@@ -1505,7 +1522,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             y=treatmentDf.index.tolist(),
                             text=treatmentDf_str,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,  
                             name='Treatment Prior to Specimen Collection',xgap=2,ygap=2), row=1, col=2)
@@ -1526,7 +1544,8 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             y=arDf.index.tolist(),
                             text=arDfstr_list,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,  
                             name=' Biomarkers',xgap=2,ygap=2,), row=1,col= 4)
@@ -1534,7 +1553,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                             z=heatmap_df.values.tolist(),
                             x=heatmap_df.columns.tolist(),
                             y=heatmap_df.index.tolist(),
-                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                             #Setting the heatmap color
                             colorscale=[[0.0, "rgb(49,54,149)"],
                                         [0.1111111111111111, "rgb(69,117,180)"],
@@ -1546,20 +1565,22 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
                                         [0.7777777777777778, "rgb(244,109,67)"],
                                         [0.8888888888888888, "rgb(215,48,39)"],
                                         [1.0, "rgb(165,0,38)"]],
-                            colorbar=dict(title='CPM(counts)'),
+                            colorbar=dict(title='Counts per Million'),
                             name='Expression'), row=1,col= 1)
         # Add legend for Y/N values and host types
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            marker=dict(size=20, color='#D55E00', symbol='square'),  # New Y color changed to color blind friendly
             name='Y',
             showlegend=True
         ))
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            marker=dict(size=20, color='#0072B2', symbol='square'),  # New N color changed to color blind friendly
             name='N',
             showlegend=True
         ))
@@ -1642,7 +1663,8 @@ def plotHeatmapTreat(heatmap_df, treatmentDf, ar, currentSamples):
                             y=treatmentDf.index.tolist(),
                             text=treatmentDf_str,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,
                             name='',xgap=3,ygap=3), row=1, col=2)
@@ -1651,7 +1673,7 @@ def plotHeatmapTreat(heatmap_df, treatmentDf, ar, currentSamples):
                             z=heatmap_df.values.tolist(),
                             x=heatmap_df.columns.tolist(),
                             y=heatmap_df.index.tolist(),
-                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                             #Setting the heatmap color
                             colorscale=[[0.0, "rgb(49,54,149)"],
                                         [0.1111111111111111, "rgb(69,117,180)"],
@@ -1663,20 +1685,22 @@ def plotHeatmapTreat(heatmap_df, treatmentDf, ar, currentSamples):
                                         [0.7777777777777778, "rgb(244,109,67)"],
                                         [0.8888888888888888, "rgb(215,48,39)"],
                                         [1.0, "rgb(165,0,38)"]],
-                            colorbar=dict(title='CPM(counts)'),
+                            colorbar=dict(title='Counts per Million'),
                             name=''), row=1, col=1)
         # Add legend for Y/N values
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+            marker=dict(size=20, color='#D55E00', symbol='square'),  # New Y color changed to color blind friendly
             name='Y',
             showlegend=True
         ))
         fig.add_trace(go.Scatter(
             x=[None], y=[None],
             mode='markers',
-            marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+            marker=dict(size=20, color='#0072B2', symbol='square'),  # New N color changed to color blind friendly
             name='N',
             showlegend=True
         ))
@@ -1736,7 +1760,7 @@ def plotHeatmapHost(heatmap_df, pdxDf, ar, currentSamples):
                         z=heatmap_df.values.tolist(),
                         x=heatmap_df.columns.tolist(),
                         y=heatmap_df.index.tolist(),
-                        hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                        hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                         #Setting the heatmap color
                         colorscale=[[0.0, "rgb(49,54,149)"],
                                     [0.1111111111111111, "rgb(69,117,180)"],
@@ -1811,7 +1835,8 @@ def plotHeatmapAr(currentSamples, gList, heatmap_df, arDf, ar):
                             y=arDf.index,
                             text=arDfstr_list,
                             hovertemplate='Sample Name: %{y}<br> %{x} : %{text}',
-                            colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            #colorscale=[[0, "#008001"], [1, "#FF0100"]],  # New Y/N colors
+                            colorscale=[[0, "#0072B2"], [1, "#D55E00"]],  # New Y/N colors changed to color blind friendly
                             zmin=0,  # Fix the range to match the colorscale
                             zmax=1,  
                             name='',xgap=3,ygap=3), row=1, col=2)
@@ -1820,7 +1845,7 @@ def plotHeatmapAr(currentSamples, gList, heatmap_df, arDf, ar):
                             z=heatmap_df.values.tolist(),
                             x=heatmap_df.columns.tolist(),
                             y=heatmap_df.index.tolist(),
-                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                            hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                             #Setting the heatmap color
                             colorscale=[[0.0, "rgb(49,54,149)"],
                                         [0.1111111111111111, "rgb(69,117,180)"],
@@ -1832,21 +1857,23 @@ def plotHeatmapAr(currentSamples, gList, heatmap_df, arDf, ar):
                                         [0.7777777777777778, "rgb(244,109,67)"],
                                         [0.8888888888888888, "rgb(215,48,39)"],
                                         [1.0, "rgb(165,0,38)"]],
-                            colorbar=dict(title='CPM(counts)'),
+                            colorbar=dict(title='Counts per Million'),
                             name=''), row=1, col=1)
             fig.update_layout(height=700,autosize=True)
             # Add legend for Y/N values
             fig.add_trace(go.Scatter(
                 x=[None], y=[None],
                 mode='markers',
-                marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+                #marker=dict(size=20, color='#FF0100', symbol='square'),  # New Y color
+                marker=dict(size=20, color='#D55E00', symbol='square'),  # New Y color changed to color blind friendly
                 name='Y',
                 showlegend=True
             ))
             fig.add_trace(go.Scatter(
                 x=[None], y=[None],
                 mode='markers',
-                marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+                #marker=dict(size=20, color='#008001', symbol='square'),  # New N color
+                marker=dict(size=20, color='#0072B2', symbol='square'),  # New N color changed to color blind friendly
                 name='N',
                 showlegend=True
             ))
@@ -2259,9 +2286,18 @@ def plot_mutation_cnv_result(request):
                 geneList = list(set(geneList))
                 
                 if len(geneList) != 0:
+                    # 1. Initialize our new variables so they always exist added by SK
+                    plot_filename = ""
+                    plot_path = ""
+                    src = ""
+                    #-------------------------
                     if plotType == 'mutationT':
-                        src = mutation_plot(geneList, currentSamples)
+                        # 2. Catch the unique filename and build the path added by SK
+                        plot_filename = mutation_plot(geneList, currentSamples)
+                        plot_path = f"pics/{plot_filename}"
+                        #src = mutation_plot(geneList, currentSamples)
                     else:  
+                        # CNV plot uses the generic 'src' variable for the raw HTML
                         src = cnv_plot(geneList, currentSamples)
                         
                     notMatch = ''
@@ -2279,6 +2315,10 @@ def plot_mutation_cnv_result(request):
                     context = {
                         'noGene':noGene,'notMatch': notMatch,  # Not matched Gene/Samples, Used for reminder messages
                         'plot': src, 'plotType':plotType,
+                        # 3. CRITICAL: Add our new variables to the context dictionary! by SK
+                        'plot_filename': plot_filename,
+                        'plot_path': plot_path,
+
                         'geneList': json.dumps(geneList), 'searchGeneNames': addableGeneNames,  # Current Genes and Addable Genes
                         'currentSamples':currentSamples, 'addableSamples': addableSamples,  # Current Samples and Addable Samples
                     }
@@ -2379,14 +2419,26 @@ def removeSampleNewTest(request):
         addableSamples = [x for x in allSamplesPdx if x not in currentSamples]
 
         if len(geneList) !=0:
+            # 1. Initialize our dynamic variables for plot added by SK
+            plot_filename = ""
+            plot_path = ""
+            src = ""
+
             if plotType == 'mutationT':
-                src = mutation_plot(geneList, currentSamples)
+                # 2. Catch the dynamic filename and build the path by SK
+                plot_filename = mutation_plot(geneList, currentSamples)
+                plot_path = f"pics/{plot_filename}"
+                #src = mutation_plot(geneList, currentSamples)
             else:  
+                # CNV plot fallback
                 src = cnv_plot(geneList, currentSamples)
 
                 
             addableGeneNames =  [x for x in newGeneNames if x not in geneList] 
+            # 3. Add the new variables to the context dictionary
             context = {'plot': src, 
+                    'plot_filename': plot_filename,
+                    'plot_path': plot_path,    
                     'geneList': json.dumps(geneList), 'searchGeneNames': addableGeneNames,
                     'currentSamples':json.dumps(currentSamples), 'addableSamples':addableSamples,
                     'plotType':plotType, 'notMatch':notMatch, 'geneError': geneError, 'sampleError': sampleError
@@ -2431,7 +2483,7 @@ def mutation_plot(gList, currentSamples):
     cur = connection.cursor()
     cur.execute(query, (tuple(gList), tuple(currentSamples)))
     results = cur.fetchall()
-    
+    """
     # Define mapping for consequence values and markers
     conse_map = {
         "missense_variant,splice_region_variant": "missense(splice_region) variant",
@@ -2439,13 +2491,29 @@ def mutation_plot(gList, currentSamples):
         "inframe_insertion,splice_region_variant": "inframe insertion(splice_region variant)",
         "splice_donor_variant,non_coding_transcript_variant": "splice_donor(non_code_transcript) variant"
     }
-    
+    """
+    # 1. Map consequence values to standardized, CLEAN names
+    conse_map = {
+        "missense_variant,splice_region_variant": "Missense(splice region) variant",
+        "frameshift_variant,splice_region_variant": "Frameshift(splice region) variant",
+        "inframe_insertion,splice_region_variant": "Inframe insertion(splice region variant)",
+        "splice_donor_variant,non_coding_transcript_variant": "Splice donor(non code transcript) variant"
+    }
+    """
     # Define all possible mutation types
     mutation_types = [
         "missense_variant", "stop_gained", "frameshift_variant",
         "splice_donor_variant", "missense(splice_region) variant", "splice_acceptor_variant",
         "frameshift(splice_region) variant)", "inframe insertion(splice_region variant)", "inframe_insertion",
         "start_lost", "inframe_deletion", "splice_donor(non_code_transcript) variant", "stop_lost", "GSR"
+    ]
+    """
+    # 2. Update all possible mutation types to be CLEAN
+    mutation_types = [
+        "Missense variant", "Stop gained", "Frameshift variant",
+        "Splice donor variant", "Missense(splice region) variant", "Splice acceptor variant",
+        "Frameshift(splice region) variant", "Inframe insertion(splice region variant)", "Inframe insertion",
+        "Start lost", "Inframe deletion", "Splice donor(non code transcript) variant", "Stop lost", "GSR"
     ]
     occurred_mutation_list = set()
     
@@ -2461,6 +2529,17 @@ def mutation_plot(gList, currentSamples):
         # Map consequence values to standardized names
         if conse_value in conse_map:
             conse_value = conse_map[conse_value]
+        # --- NEW FIX: Clean all other values immediately added by SK ---
+        elif conse_value:
+            parts = str(conse_value).split(',')
+            clean_parts = []
+            for p in parts:
+                p = p.strip().replace('_', ' ')
+                # Capitalize first letter, keep things like GSR intact
+                clean_p = p[0].upper() + p[1:] if len(p) > 0 else p
+                clean_parts.append(clean_p)
+            conse_value = ','.join(clean_parts)
+        # ---------------------------------------------------
         if conse_value in mutation_types:
             occurred_mutation_list.add(conse_value)
 
@@ -2481,7 +2560,8 @@ def mutation_plot(gList, currentSamples):
     df_mut = pd.DataFrame.from_dict(new_dict)
     df_mut = df_mut.sort_index(axis=0)  # Sort samples (rows) alphabetically
     df_mut = df_mut.sort_index(axis=1)  # Sort genes (columns) alphabetically
-    
+   
+    """
     # Define mutation markers with colors and styles
     mutation_markers_origin = {
         "missense_variant": dict(marker="fill", color="#D41159", zindex=1),
@@ -2497,6 +2577,24 @@ def mutation_plot(gList, currentSamples):
         "inframe_deletion": dict(marker="fill", color="#DEB527", linewidth=0.6, height=0.5, zindex=0),
         "splice_donor(non_code_transcript) variant": dict(marker="fill", color="#989A41", linewidth=0.6, height=0.5, zindex=0),
         "stop_lost": dict(marker="fill", color="#006CD1", height=0.5, zindex=2),
+        "GSR": dict(marker="fill", color="#FF6B9D", linewidth=0.6, height=0.5, zindex=0),
+    }
+    """
+    # 3. Define mutation markers with the exact CLEAN keys
+    mutation_markers_origin = {
+        "Missense variant": dict(marker="fill", color="#D41159", zindex=1),
+        "Stop gained": dict(marker="fill", color="#E66218", linewidth=0.6, zindex=0),
+        "Frameshift variant": dict(marker="fill", color="#40B0A6", zindex=1),
+        "Splice donor variant": dict(marker="fill", color="#BB7426", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Missense(splice region) variant": dict(marker="fill", color="#D35FB7", linewidth=0.6, zindex=0),
+        "Splice acceptor variant": dict(marker="fill", color="#99D8C9", linewidth=0.6, zindex=0),
+        "Frameshift(splice region) variant": dict(marker="fill", color="#AE2801", width=0.6, height=0.5, linewidth=0.6, zindex=3),
+        "Inframe insertion(splice region variant)": dict(marker="fill", color="lime", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Inframe insertion": dict(marker="fill", color="#739869", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Start lost": dict(marker="fill", color="#1E88E5", linewidth=0.6, height=0.5, zindex=0),
+        "Inframe deletion": dict(marker="fill", color="#DEB527", linewidth=0.6, height=0.5, zindex=0),
+        "Splice donor(non code transcript) variant": dict(marker="fill", color="#989A41", linewidth=0.6, height=0.5, zindex=0),
+        "Stop lost": dict(marker="fill", color="#006CD1", height=0.5, zindex=2),
         "GSR": dict(marker="fill", color="#FF6B9D", linewidth=0.6, height=0.5, zindex=0),
     }
     
@@ -2523,7 +2621,7 @@ def mutation_plot(gList, currentSamples):
     # Ensure both axes are sorted alphabetically (genes as rows, samples as columns)
     df_final = df_final.sort_index(axis=0)  # Sort genes (rows) alphabetically
     df_final = df_final.sort_index(axis=1)  # Sort samples (columns) alphabetically
-    
+    """
     op = pyoncoprint.OncoPrint(df_final)
     
     fig, axes = op.oncoprint(
@@ -2531,7 +2629,8 @@ def mutation_plot(gList, currentSamples):
         figsize=figsize,
         gap=[0.1, 0.1],
         gene_sort_method='unsorted',  # Keep unsorted since we pre-sorted the dataframe
-        title="Heatmap of Mutations on All Frequently Occurred Gene Samples",
+        #title="Heatmap of Mutations on All Frequently Occurred Gene Samples",
+        title="Heatmap of Mutations in PDX samples and Genes",
         sample_sort_method='unsorted',  # Keep unsorted since we pre-sorted the dataframe
         ratio_template="{0:.1%}",
         legend=True,
@@ -2552,9 +2651,83 @@ def mutation_plot(gList, currentSamples):
     if legend_ax:
         legend_ax.set_yticklabels(['Genetic alterations'])
     
+    
     # Save the plot
     plt.savefig("static/pics/M&C_mutation.png")
     return None
+    """
+    # --- FIX 1: Smart Scaling Logic ---
+    num_x_items = len(df_final.columns)
+    num_y_items = len(df_final.index)
+
+    legend_rows = len(occurred_mutation_list)
+    min_legend_height = legend_rows * 0.5 + 3
+
+    # Calculate dynamic width and height based on exactly how many items exist
+    fig_width = max(7, num_x_items * 0.25 + 3)
+    fig_height = max(5, num_y_items * 0.25 + 3, min_legend_height)
+    figsize_adjusted = (fig_width, fig_height)
+
+    op = pyoncoprint.OncoPrint(df_final)
+
+    fig, axes = op.oncoprint(
+        mutation_markers,
+        figsize=figsize_adjusted,
+        gap=[0.1, 0.1],
+        gene_sort_method='unsorted',  # Keep unsorted since we pre-sorted the dataframe
+        title="Heatmap of Mutations on All Frequently Occurred Gene Samples",
+        sample_sort_method='unsorted',  # Keep unsorted since we pre-sorted the dataframe
+        ratio_template="{0:.1%}",
+        legend=True,
+        topplot=True,
+        rightplot=True
+    )
+
+    # --- FIX 2: Hug the Grid and Anchor Labels ---
+    main_ax = axes[0]
+
+    # Snap X-Axis labels to the grid perfectly without overlapping
+    main_ax.tick_params(axis='x', pad=0, labelsize=8)
+    plt.setp(main_ax.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
+
+    # Force the grid to lock tightly around the data (Prevents the "narrow line" bug!)
+    main_ax.set_xlim(-0.5, num_x_items - 0.5)
+    main_ax.set_ylim(-0.5, num_y_items - 0.5)
+
+    # Snap Y-Axis (Left side genes)
+    main_ax.tick_params(axis='y', which='major', pad=2, length=0, labelsize=10)
+    plt.setp(main_ax.get_yticklabels(), ha='right', va='center')
+
+    # Snap Right-Axis (Count Bar Chart)
+    if len(axes) > 1:
+        ax_right = axes[1]
+        # ha='left' forces text to grow outwards, preventing it from bleeding over the bars
+        ax_right.tick_params(axis='y', which='major', pad=2, length=0, labelsize=10)
+        plt.setp(ax_right.get_yticklabels(), ha='left', va='center')
+        ax_right.tick_params(axis='x', pad=2, rotation=0, labelsize=9)
+
+    fig.patch.set_facecolor('white')
+
+    # Update default PyOncoprint legend title safely
+    if len(axes) >= 6:
+        legend_ax = axes[5]
+        legend_ax.set_yticklabels(['Genetic alterations'])
+
+    # Use ONLY ONE tight_layout call, after all adjustments are made
+    fig.tight_layout(rect=[0, 0, 1, 0.95])
+
+    # --- NEW: Generate a unique filename and save ---
+    current_time = int(time.time())
+    unique_filename = f"mutation_plot_{current_time}.png"
+    filepath = f"static/pics/{unique_filename}"
+
+    # Save perfectly sized web image
+    plt.savefig(filepath, bbox_inches='tight', dpi=120)
+
+    # CRITICAL: Close the figure to free up server RAM!
+    plt.close()
+
+    return unique_filename
 
 
 def cnv_plot(gList, currentSamples):

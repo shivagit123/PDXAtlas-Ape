@@ -328,7 +328,16 @@ def cnv_call_fig(cnv_info, geneList):
     
     # Fixed colorbar --  # Used in bigger heatmap
     bvals = [0, 1, 2, 3, 4, 5, 6]
-    colors = ['rgb(78, 75, 75)', 'rgb(211, 95, 183)', 'rgb(64, 176, 166)', 'rgb(212, 17, 89)', 'rgb(230, 98, 24)', 'rgb(135, 206, 250)']
+    #colors = ['rgb(78, 75, 75)', 'rgb(211, 95, 183)', 'rgb(64, 176, 166)', 'rgb(212, 17, 89)', 'rgb(230, 98, 24)', 'rgb(135, 206, 250)']
+    colors = [
+    'rgb(120,120,120)',   # gray
+    'rgb(204,121,167)',   # purple/pink
+    'rgb(0,114,178)',     # blue
+    'rgb(213,94,0)',      # vermillion
+    'rgb(230,159,0)',     # orange
+    'rgb(86,180,233)'     # sky blue
+    ]
+
     dcolorsc = discrete_colorscale(bvals, colors)
     tickvals = [0.3,1.2,2,2.8,3.7,4.6] # Fix the location of labels of legend
     ticktext = ["No change", "Homdel", "Loss", "Gain", "Gain-High", "GSR"]
@@ -339,7 +348,7 @@ def cnv_call_fig(cnv_info, geneList):
                         hovertemplate='PDX ID: %{x}<br>Gene Symbol: %{y}<br>CNV Call Type: %{customdata}',
                         colorscale = dcolorsc, 
                         colorbar = dict(thickness = 25, tickvals = tickvals, ticktext = ticktext,
-                                        tickfont = dict(size = 7), ticklen = 0.5, len = 120, lenmode = 'pixels',
+                                        tickfont = dict(size = 10), ticklen = 0.5, len = 120, lenmode = 'pixels', # color bar asthetics..
                                         #len = 0.3, orientation = 'h',  xanchor = 'right', xpad = 10
                                         ),
                         name='', showscale=True,  ygap=1, xgap = 1, 
@@ -349,17 +358,32 @@ def cnv_call_fig(cnv_info, geneList):
     
     fig.update_layout(
         #xaxis_title="Gene", yaxis_title="Sample ID",
-        title="Call type of CNVs",
-        width = 850, height = 480, 
+        title="Overview of copy-number alterations",
+        #width = 850,
+        height = 480, 
         plot_bgcolor='white',
-        xaxis=dict(tickmode='auto',tickangle = -90, tickfont = dict(size=8, family="Arial"), ticklen = 0.3, tickwidth = 0.1),
-        yaxis=dict(tickmode='auto',tickfont = dict(size=8, family="Arial"), ticklen = 0.3, tickwidth = 0.1),
+        xaxis=dict(tickmode='auto',tickangle = 45, tickfont = dict(size=10, family="Arial"), automargin=True, ticklen = 0.3, tickwidth = 0.1), # changed the tick length, size
+        yaxis=dict(tickmode='auto',tickfont = dict(size=9, family="Arial"), ticklen = 0.3, tickwidth = 0.1), # change the size to 9
         ) 
     fig.update_yaxes(showgrid=False) 
     fig = apply_times_font(fig)
-
-    fig_expression = plot(fig,output_type='div')
+    
+    #fig_expression = plot(fig,output_type='div')
     #fig.write_image('cnv_plot_2.png')
+     # --- FIX 2: HIGH RESOLUTION (DPI) DOWNLOAD SETTINGS ---
+    custom_config = {
+        'responsive': True, # Keeps our dashboard grid perfectly sized
+        'toImageButtonOptions': {
+            'format': 'png', # The file format
+            'filename': 'CNV_Heatmap_HighRes', # Default file name when downloaded
+            'scale': 3 # This multiplies the pixel density (Scale 3 = excellent print quality)
+        }
+    }
+    # CRITICAL FIX: Added config={'responsive': True}
+    # This tells Plotly to listen to the browser window and automatically resize the chart
+    # to fit perfectly inside your Bootstrap card or chart-wrapper!
+    fig_expression = plot(fig, output_type='div', config=custom_config)
+
     return fig_expression
 
 def discrete_colorscale(bvals, colors):
@@ -384,7 +408,7 @@ def discrete_colorscale(bvals, colors):
 def mut_fig_complete(mut_info, geneList):
     if len(mut_info) == 0:
         return
-    
+    """ commented by SK see below updated clean values
     mutation_markers_origin = {
         "missense_variant": dict(marker="fill", color="#D41159", zindex=1),
         "stop_gained": dict(marker="fill", color="#E66218", linewidth = 0.6, zindex=0),
@@ -401,6 +425,25 @@ def mut_fig_complete(mut_info, geneList):
         "stop_lost": dict(marker="fill", color="#006CD1", height=0.5, zindex=2),
         "GSR": dict(marker="fill", color="#FF6B9D", linewidth = 0.6, height=0.5, zindex=0),
     }
+    """
+    mutation_markers_origin = {
+        "Missense variant": dict(marker="fill", color="#D41159", zindex=1),
+        "Stop gained": dict(marker="fill", color="#E66218", linewidth=0.6, zindex=0),
+        "Frameshift variant": dict(marker="fill", color="#40B0A6", zindex=1),
+        "Splice donor variant": dict(marker="fill", color="#BB7426", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Missense(splice region) variant": dict(marker="fill", color="#D35FB7", linewidth=0.6, zindex=0),
+        "Splice acceptor variant": dict(marker="fill", color="#99D8C9", linewidth=0.6, zindex=0),
+        "Frameshift(splice region) variant": dict(marker="fill", color="#AE2801", width=0.6, height=0.5, linewidth=0.6, zindex=3),
+        "Inframe insertion(splice region variant)": dict(marker="fill", color="lime", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Inframe insertion": dict(marker="fill", color="#739869", width=0.6, height=0.5, linewidth=0.6, zindex=2),
+        "Start lost": dict(marker="fill", color="#1E88E5", linewidth=0.6, height=0.5, zindex=0),
+        "Inframe deletion": dict(marker="fill", color="#DEB527", linewidth=0.6, height=0.5, zindex=0),
+        "Splice donor(non code transcript) variant": dict(marker="fill", color="#989A41", linewidth=0.6, height=0.5, zindex=0),
+        "Stop lost": dict(marker="fill", color="#006CD1", height=0.5, zindex=2),
+        "GSR": dict(marker="fill", color="#FF6B9D", linewidth=0.6, height=0.5, zindex=0),
+    }
+
+
     
     sqlcomm = "select distinct(pdx_id) from pdx_details;" 
     cur = connection.cursor()
@@ -409,12 +452,21 @@ def mut_fig_complete(mut_info, geneList):
     ls0 = [row[0] for row in row_tuple]
 
     gene_mut_dict = {gene_symbol: {pdx_id: None for pdx_id in ls0} for gene_symbol in geneList}
+    """ commented by SK 
     conse_map = {"missense_variant,splice_region_variant": "missense(splice_region) variant",
                  "frameshift_variant,splice_region_variant": "frameshift(splice_region) variant)",
                  "inframe_insertion,splice_region_variant": "inframe insertion(splice_region variant)",
                  "splice_donor_variant,non_coding_transcript_variant":"splice_donor(non_code_transcript) variant"
                  }
-    
+    """
+    # Map consequence values to standardized, CLEAN names
+    conse_map = {
+        "missense_variant,splice_region_variant": "Missense(splice region) variant",
+        "frameshift_variant,splice_region_variant": "Frameshift(splice region) variant",
+        "inframe_insertion,splice_region_variant": "Inframe insertion(splice region variant)",
+        "splice_donor_variant,non_coding_transcript_variant": "Splice donor(non code transcript) variant"
+    }
+
     
     occurred_mutation_list = set()
     for item in mut_info:
@@ -427,8 +479,23 @@ def mut_fig_complete(mut_info, geneList):
         if gene_symbol in gene_mut_dict:
             if pdx_id in gene_mut_dict[gene_symbol]:
                 conse_value = item['consequence']
+                # --- NEW FIX: Clean the strings immediately ---
+                # 1. Map explicit combinations first
                 if conse_value in conse_map:
                     conse_value = conse_map[conse_value]
+                # 2. Scrub underscores and capitalize all other basic values
+                elif conse_value:
+                    parts = str(conse_value).split(',')
+                    clean_parts = []
+                    for p in parts:
+                        p = p.strip().replace('_', ' ')
+                        clean_p = p[0].upper() + p[1:] if len(p) > 0 else p
+                        clean_parts.append(clean_p)
+                    # Use ';' here if you are applying the single-color combination fix!
+                    conse_value = ','.join(clean_parts)
+                # ----------------------------------------------
+                # Now that conse_value is clean (e.g., "Missense variant"),
+                # it will successfully find the match in the dictionary!
                 if conse_value in mutation_markers_origin:
                     occurred_mutation_list.add(conse_value)
                 if conse_value is not None: # If new one is None, don't change
@@ -449,7 +516,16 @@ def mut_fig_complete(mut_info, geneList):
     fig, axes = op.oncoprint(mutation_markers, figsize=[20, 12], gap=[0.1, 0.1], gene_sort_method='default', 
                              sample_sort_method='unsorted',title="Heatmap of Mutations on All frequently occurred Gene Samples", 
                              ratio_template="{0:.1%}", legend = True, topplot = True, rightplot = True) 
+    # --- NEW FIX: Force the Legend Title to be Capitalized ---
+    # PyOncoprint puts the default "Genetic alterations" text on axis 5's y-tick labels
+    if len(axes) >= 6:
+        legend_ax = axes[5]
+        legend_ax.set_yticklabels(['Genetic Alterations'])
+    # ---------------------------------------------------------
     fig.patch.set_facecolor('white')
     
     plt.savefig("static/pics/statistics_mutation.png")
+    # CRITICAL:  close the figure after saving so your server RAM doesn't max out!
+    #import matplotlib.pyplot as plt
+    plt.close(fig)
     return None

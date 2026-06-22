@@ -1,0 +1,17 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+[remote "origin"]
+	url = https://github.com/shivagit123/PDXAtlas.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "dev"]
+	remote = origin
+	merge = refs/heads/main
+[branch "main"]
+	remote = mock
+	merge = refs/heads/main
+[remote "mock"]
+	url = https://github.com/shivagit123/PDXAtlas-Ape.git
+	fetch = +refs/heads/*:refs/remotes/mock/*

@@ -48,7 +48,10 @@ class OverviewFilter(django_filters.FilterSet):
         #self.filters['pdx_id'].label = 'Pdx ID'
 
         self.filters['sample__clinical__sample_site__icontains'].label = 'Sample Site'
+        ## added placeholder
+        self.filters['sample__clinical__sample_site__icontains'].field.widget.attrs.update({'placeholder': 'e.g., Brain/Prostate/Lung/Dura'})
         self.filters['sample__clinical__sample_source__icontains'].label = 'Sample Source'
+        self.filters['sample__clinical__sample_source__icontains'].field.widget.attrs.update({'placeholder': 'e.g., Biopsy/Autopsy/Surgical/Radical prostatectomy'})
 
         #self.filters['sample__clinical__tumor_volume_cc__lte'].label = 'Primary Tumour Volume (cc) Below'
 
@@ -57,16 +60,30 @@ class OverviewFilter(django_filters.FilterSet):
         self.filters['sample__patient__psa__gt'].label = 'PSA Above'
         self.filters['sample__patient__psa__lte'].label = 'PSA Below'
         self.filters['sample__clinical__gleason_score__gte'].label = 'Gleason Score Above'
+        # Adding the help_text safely using the .extra dictionary
+        self.filters['sample__clinical__gleason_score__gte'].extra.update(
+            {'help_text': 'Minimum score for tumor pathology'}
+        )
+
         self.filters['sample__clinical__gleason_score__lte'].label = 'Gleason Score Below'
-    
+        self.filters['sample__clinical__gleason_score__lte'].extra.update(
+            {'help_text': 'Maximum score for tumor pathology'}
+        )
+
         self.filters['sample__clinical__isup_grade_group__gte'].label = 'Grade Group Above'
         self.filters['sample__clinical__isup_grade_group__lte'].label = 'Grade Group Below'
         self.filters['sample__clinical__tumour_grade'].label = 'Tumour Grade'
+        self.filters['sample__clinical__tumour_grade'].field.widget.attrs.update({'placeholder': 'e.g., pT3b/pT3bN0/pT3bN1'})
         self.filters['sample__clinical__damico_risk_classification__gte'].label = 'D\'Amico Above'
         self.filters['sample__clinical__damico_risk_classification__lte'].label = 'D\'Amico Below'
         self.filters['sample__clinical__treatment_prior_to_specimen_collection__icontains'].label = 'Prior Treatment'
+        self.filters['sample__clinical__treatment_prior_to_specimen_collection__icontains'].field.widget.attrs.update({'placeholder': 'e.g., ADT/carboplatin/docetaxel/enzalutamide'})
+
         self.filters['pdx_host_type__icontains'].label = 'Host Type'
+        # Adding the help_text safely using the .extra dictionary
+        self.filters['pdx_host_type__icontains'].field.widget.attrs.update({'placeholder': 'e.g., Castrate/Testosterone supplemented'})
         self.filters['pdx_graft_site__icontains'].label = 'Graft Site'
+        self.filters['pdx_graft_site__icontains'].field.widget.attrs.update({'placeholder': 'e.g., Renal/Subcutaneous'})
        # TO DO self.filters['gene_symbol__icontains'].label = 'Gene Symbol'
        # TO DO self.filters['experiments_pdx_details_id'].label = 'Sample ID'
         ''

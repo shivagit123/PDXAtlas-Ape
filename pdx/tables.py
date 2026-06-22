@@ -39,7 +39,33 @@ class OverviewTable(tables.Table):
     age = tables.Column(accessor='sample__age_sample_collected', visible=False)
     age_binned = tables.Column(accessor='sample__age_binned_sample_collected', verbose_name='Age Sample Collected')
     psa = tables.Column(accessor='sample__patient__psa', verbose_name='PSA at diagnosis (ng/mL)')
+    ## Adding tooltip to the column
+    psa = tables.Column(
+        accessor='sample__patient__psa',
+        verbose_name="PSA at diagnosis (ng/mL)",
+        attrs={
+            "th": {
+                "data-toggle": "tooltip",
+                "data-placement": "top",
+                "title": "Prostate-specific antigen level"
+            }
+        }
+    )
+
     gleason_score = tables.Column(accessor='sample__clinical__gleason_score', verbose_name='Gleason Score')
+    ## Adding tooltip to the column
+    gleason_score = tables.Column(
+        accessor='sample__clinical__gleason_score',
+        verbose_name="Gleason Score",
+        attrs={
+            "th": {
+                "data-toggle": "tooltip",
+                "data-placement": "top",
+                "title": "Grading system to evaluate the aggressiveness of prostate cancer"
+            }
+        }
+    )
+
     primary_gleason_index = tables.Column(accessor='sample__clinical__primary_gleason_index', verbose_name='Primary Gleason Score')
     secondary_gleason_index = tables.Column(accessor='sample__clinical__secondary_gleason_index', verbose_name='Secondary Gleason Score')
     tumor_confirmed_not_tobe_mouse_EBV_origin = tables.Column(accessor='sample__tumor_confirmed_not_tobe_mouse_EBV_origin', verbose_name='Tumour Confirmed EBV origin', visible=False)
@@ -52,6 +78,19 @@ class OverviewTable(tables.Table):
     grade_group = tables.Column(accessor='sample__clinical__isup_grade_group', verbose_name='Grade Group')
     tumor_grade = tables.Column(accessor='sample__clinical__tumour_grade', verbose_name='Tumour Grade')
     damico = tables.Column(accessor='sample__clinical__damico_risk_classification', verbose_name='D\'Amico Risk Classification')
+    ## Adding tooltip to the column
+    damico = tables.Column(
+        accessor='sample__clinical__damico_risk_classification',
+        verbose_name="D\'Amico Risk Classification",
+        attrs={
+            "th": {
+                "data-toggle": "tooltip",
+                "data-placement": "top",
+                "title": "Classification used to categorize newly diagnosed, clinically localized prostate cancer into risk groups"
+            }
+        }
+    )
+
     tumour_volume = tables.Column(accessor='sample__clinical__tumour_volume_cc', verbose_name='Primary Tumour Volume (cc)')
     treatment = tables.Column(accessor='sample__clinical__treatment_prior_to_specimen_collection', verbose_name='Treatment Prior to Specimen Collection')
        
@@ -82,6 +121,90 @@ class MutationTable(tables.Table):
     experiment_name= tables.Column(accessor='experiments__name',verbose_name='Experiments Name')
     library_type=tables.Column(accessor='experiments_platform__library_type', verbose_name='Library Type')
     instrument_type=tables.Column(accessor='experiments_platform__instrument_type', verbose_name='Instrument Type')
+    # --- NEW COLUMNS ADDED TO CONTROL HEADERS --- by SK
+    gene_symbol = tables.Column(verbose_name='Gene Symbol')
+    total_read_depth = tables.Column(verbose_name='Total Read Depth')
+    alternate_allele_frequency = tables.Column(verbose_name='Alternate Allele Frequency')
+    consequence = tables.Column(verbose_name='Consequence')
+    exon = tables.Column(verbose_name='Exon')
+    gnomad_af = tables.Column(verbose_name='GnomAD AF')
+    cadd_phred = tables.Column(verbose_name='CADD Phred')
+    clinvar_clinsig = tables.Column(verbose_name='ClinVar Significance')
+# --- UPDATED COLUMNS WITH TOOLTIPS ---
+    alternate_allele_frequency = tables.Column(
+        verbose_name='Alternate Frequency',
+        attrs={
+            'th': {
+                'title': 'The frequency of the alternate allele within the sample.',
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+    consequence = tables.Column(
+        verbose_name='Consequence',
+        attrs={
+            'th': {
+                'title': 'Functional impact of the sequence variant.',
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+
+    gnomad_af = tables.Column(
+        verbose_name='GnomAD AF',
+        attrs={
+            'th': {
+                'title': 'Allele frequency reported in the Genome Aggregation Database.',
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+    cadd_phred = tables.Column(
+        verbose_name='CADD PHRED score',
+        attrs={
+            'th': {
+                'title': 'Combined Annotation Dependent Depletion score used for predicting variant pathogenicity.',
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+
+    clinvar_clinsig = tables.Column(
+        verbose_name='ClinVar significance',
+        attrs={
+            'th': {
+                'title': 'Clinical significance of the variant as reported in the ClinVar database.',
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+    ###Added by SK ======================
+    # 1. Format the Consequence column
+    def render_consequence(self, value):
+        if value:
+            # 1. Apply standard formatting (e.g., 'missense_variant' -> 'Missense variant')
+            formatted_value = value.replace('_', ' ').capitalize()
+
+            # 2. Override specific acronyms that capitalize() converted to lowercase
+            formatted_value = formatted_value.replace('Gsr', 'GSR')
+
+
+            return formatted_value
+
+        return value
+
+    # 2. Format the ClinVar Significance column
+    def render_clinvar_clinsig(self, value):
+        if value:
+            return value.replace('_', ' ').capitalize()
+        return value
+    #=============================
+
    
     def render_age(self, value):
         return int(math.floor(value))
@@ -106,7 +229,71 @@ class CnvTable(tables.Table):
     platform =tables.Column(accessor='experiments_platform__platform', verbose_name='Platform')
     referencePlatform=tables.Column(accessor='experiments_platform__reference', verbose_name='Reference genome')
     experiemnts_name= tables.Column(accessor='experiments__name',verbose_name='Experiments name')
-   
+    ### added by SK for tooltip feature ==================
+    cnv_call = tables.Column(
+        verbose_name="CNV Call",
+         attrs={
+            'th': {
+                'title': "Copy number variation classification (e.g. Gain,Loss)",
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+
+    cnv_log2 = tables.Column(
+        verbose_name="CNV Log2",
+         attrs={
+            'th': {
+                'title': "Log2 transformed copy number ratio",
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+
+    cnv_copy = tables.Column(
+        verbose_name="CNV Copy",
+         attrs={
+            'th': {
+                'title': "Estimated absolute copy number",
+                'data-toggle': 'tooltip',
+                'data-placement': 'top'
+            }
+        }
+    )
+    
+    def render_cnv_call(self, value):
+        if value:
+            # 1. Apply standard formatting (e.g., 'gain' -> 'Gain')
+            formatted_value = value.capitalize()
+            formatted_value = formatted_value.replace('Gain-high','Gain-High')
+            # 2. Override specific acronyms that capitalize() converted to lowercase
+            formatted_value = formatted_value.replace('Gsr', 'GSR')
+
+            # You can chain more here if you have other acronyms in the future!
+            # formatted_value = formatted_value.replace('Snv', 'SNV').replace('Cnv', 'CNV')
+
+            return formatted_value
+
+        return value
+
+    def render_cnv_log2(self, value):
+        return f"{value:.3f}" if value is not None else "-"
+    #def render_cnv_copy(self, value):
+        #return f"{value:.3f}" if value is not None else "-"
+
+    def render_cnv_copy(self, value):
+        if value is None:
+            return "-"
+
+    # scientific notation for very small values
+        if abs(value) < 0.001:
+            return f"{value:.3e}"
+        return f"{value:.3f}"
+    #======================
+
+
     def render_age(self, value):
         return int(math.floor(value))
     def __str__(self):
@@ -131,7 +318,9 @@ class DrugDosingTable(tables.Table):
 
 class BrowseSamplesTable(tables.Table):
     # links = "/pdx/browseUpdate/updateData/{{record.pdx_id}}/{{record.sample}}/{{record.sample.patient}}"
-    patient = tables.TemplateColumn('<a href="{% url \'browse_update_data_tab1\' record.pdx_id record.sample  %}">{{record.sample.patient}}</a>')
+
+    # updated this code by SK to fix the server error 500 caused by sorting the patient header column under 'Update' option/feature
+    patient = tables.TemplateColumn('<a href="{% url \'browse_update_data_tab1\' record.pdx_id record.sample  %}">{{record.sample.patient}}</a>',order_by='sample__patient__patient_number',verbose_name='Patient')
    
     sample = tables.TemplateColumn('<a href="{% url \'browse_update_data_tab1\' record.pdx_id record.sample  %}">{{record.sample}}</a>')
     

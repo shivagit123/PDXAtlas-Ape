@@ -2,6 +2,17 @@
 
 {% block content %}
 
+<!-- Full-Screen Loading Overlay (Hidden by default) -->
+<div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
+    <!-- Bootstrap Spinner -->
+    <div class="spinner-border" style="width: 4rem; height: 4rem; color: #3987fc;" role="status">
+        <span class="sr-only">Loading...</span>
+    </div>
+    <!-- Loading Message -->
+    <h4 style="margin-top: 20px; color: #0f4392dd; font-weight: bold;">Generating Mutation/CNV Plots...</h4>
+    <p style="color: #6c757d; font-size: 16px;">This may take a moment to cross-reference the gene list and generate the heatmap.</p>
+</div>
+
 <!--Main function-->
 <div class="row " id="search_window"  >
     <div class="col-md-6">
@@ -82,16 +93,12 @@
                             <h5>Input Sample ID list(one sample ID per line) </h5>
                             
                             <p />
-                            <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
-                                    placeholder="e.g.
-156R
+			    <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample" id="searchSample" placeholder="Enter sample IDs here...">156R
 201.1A
 201.2A
-472M
 162R
 224R
-224R Cx
-(please leave blank if select all)" id="searchSample" ></textarea>
+224R Cx</textarea>
                             <br/>
                             
                             <hr style="color:grey; ">
@@ -155,6 +162,18 @@
                                     alert("Gene list must be less than 500 lines. Please reduce the number of lines.");
                                     return false;
                                 }
+				 // ---> NEW: SHOW SPINNER ONLY IF VALIDATION PASSES <---
+                                document.getElementById("loading-overlay").style.display = "flex";
+
+                                // Disable the submit button to prevent double-clicks
+                                setTimeout(function() {
+                                    var submitBtn = document.querySelector('button[name="plot_mutation_cnv_result"]');
+                                    if (submitBtn) {
+                                        submitBtn.disabled = true;
+                                        submitBtn.innerText = "Generating Plot...";
+                                    }
+                                }, 10);
+
                                 return true;
                             }
                         </script>

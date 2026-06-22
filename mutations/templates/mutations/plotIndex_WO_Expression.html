@@ -17,6 +17,14 @@
             alert("Please select annotations");
             return false;
         }
+	// --- NEW SPINNER LOGIC added ---
+        // 1. Hide the submit buttons to prevent double-clicking
+        document.getElementById("actionButtons").style.display = "none";
+
+        // 2. Show the loading spinner animation
+        document.getElementById("loadingSpinner").style.display = "block";
+        // -------------------------
+
         return true;
     }
 </script>
@@ -39,15 +47,66 @@
                         <h5>Input Sample ID list </h5>
                         
                         <p />
-                        <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample"
-                                placeholder="e.g.
-156R
-201.1A
-201.2A
-472M
+			<textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample" id="searchSample" placeholder="Enter sample IDs here...">156R
 162R
 224R
-224R Cx" id="searchSample" ></textarea>
+224R Cx
+272R
+275R
+287R
+294R
+305R
+305R Cx
+365R
+369R
+386R
+167.1R
+167.2M
+167.2M Cx
+426M
+426M Cx
+452C
+27.1A
+27.1A Cx
+27.2A
+27.2A Cx
+197M
+201.1A
+201.1A Cx
+201.2A
+201.2A Cx
+330M
+373M
+373M Cx
+374M
+374M Cx
+382M
+387.38A
+387.38A Cx
+394M
+394M Cx
+395M
+407M
+407M Cx
+410.51A
+410.51A Cx
+422M
+422M Cx
+424M
+435.1A
+435.1A Cx
+435.7A
+435.10A
+435.23A
+435.31A
+435.31A Cx
+463.8A
+463.45A
+463.55A
+463.58A
+472M
+472M Cx
+</textarea>
                         <br/>
                         
                         
@@ -97,10 +156,21 @@
                         </div>
 
                         <hr style="color:grey">
-                        
-                        
-                        <button type="submit" name="sample_plot" class="btn btn-outline-primary">Submit</button> &nbsp
-                        <button type="reset" class="btn btn-outline-primary">Clear</button>
+                        <div id="loadingSpinner" style="display: none; text-align: center; margin: 20px 0;">
+                            <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                                <span class="sr-only">Loading...</span>
+                            </div>
+                            <h5 class="text-primary mt-3">Generating your plot... This may take a moment.</h5>
+                        </div>
+
+                        <div id="actionButtons">
+                            <button type="submit" name="sample_plot" class="btn btn-outline-primary">Submit</button> &nbsp
+                            <button type="reset" class="btn btn-outline-primary">Clear</button>
+                        </div>
+
+							                        
+                        <!--<button type="submit" name="sample_plot" class="btn btn-outline-primary">Submit</button> &nbsp
+			<button type="reset" class="btn btn-outline-primary">Clear</button> -->
 
                     </div>
                 </form>

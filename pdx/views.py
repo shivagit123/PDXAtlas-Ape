@@ -18,6 +18,8 @@ from django.views.generic.base import TemplateView
 
 import pandas as pd
 import os
+import time
+import math
 import numpy as np
 import warnings
 from io import BytesIO
@@ -47,15 +49,21 @@ mutation_markers_origin = {
         "splice_donor_variant": dict(marker="fill", color="#BB7426", width = 0.6, height=0.5, linewidth = 0.6, zindex=2),
         "missense(splice_region) variant": dict(marker="fill", color="#D35FB7", linewidth = 0.6, zindex=0), # "missense_variant,splice_region_variant"
         "splice_acceptor_variant": dict(marker="fill", color="#99D8C9", linewidth = 0.6, zindex=0),
-        "frameshift(splice_region) variant)": dict(marker="fill", color="#AE2801",width = 0.6, height=0.5, linewidth=0.6, zindex=3), # "frameshift_variant,splice_region_variant"
-        "inframe insertion(splice_region variant)": dict(marker="fill", color="lime", width = 0.6, height=0.5, linewidth = 0.6, zindex=2), # "inframe_insertion,splice_region_variant"
+        #"frameshift(splice_region) variant)": dict(marker="fill", color="#AE2801",width = 0.6, height=0.5, linewidth=0.6, zindex=3), # "frameshift_variant,splice_region_variant"
+        #"frameshift_variant,splice_region_variant": dict(marker="fill", color="black",width = 0.6, height=0.5, linewidth=0.6, zindex=3), # "frameshift_variant,splice_region_variant"
+        #"inframe insertion(splice_region variant)": dict(marker="fill", color="lime", width = 0.6, height=0.5, linewidth = 0.6, zindex=2), # "inframe_insertion,splice_region_variant"
         "inframe_insertion": dict(marker="fill", color="#739869", width = 0.6, height=0.5, linewidth=0.6, zindex=2),
         "start_lost": dict(marker="fill", color="#1E88E5", linewidth = 0.6, height=0.5, zindex=0),
         "inframe_deletion": dict(marker="fill", color="#DEB527", linewidth = 0.6, height=0.5, zindex=0),
-        "splice_donor(non_code_transcript) variant": dict(marker="fill", color="#989A41", linewidth = 0.6, height=0.5, zindex=0), # "splice_donor_variant,non_coding_transcript_variant"
+        #"splice_donor(non_code_transcript) variant": dict(marker="fill", color="#989A41", linewidth = 0.6, height=0.5, zindex=0), # "splice_donor_variant,non_coding_transcript_variant"
         "stop_lost": dict(marker="fill", color="#006CD1", height=0.5, zindex=2),
         "GSR": dict(marker="fill", color="#FF6B9D", linewidth = 0.6, height=0.5, zindex=0),
-    }
+        # --- Match your new semicolon structure exactly ---
+        "missense_variant;splice_region_variant": dict(marker="fill", color="#D35FB7", zindex=2),
+        "frameshift_variant;splice_region_variant": dict(marker="fill", color="#AE2801", zindex=2),
+        "inframe_insertion;splice_region_variant": dict(marker="fill", color="lime", zindex=2),
+        "splice_donor_variant;non_coding_transcript_variant": dict(marker="fill", color="#989A41", zindex=2),
+        }
 
 #Browse
 class PdxOverviewTableView(FilteredSingleTableView):
@@ -106,13 +114,32 @@ class MutationTableView(FilteredSingleTableView):
         
         cnv_fig = process_cnv_to_fig_call(cnv_info, (53 - d_value)*(d_value+2), 270, False, 'id') #length, height
         cnv_fig_2 = process_cnv_to_fig_call_3(cnv_info)
-
+        """ commented by SK
         mutation_fig = mutation_expression(mut_data_queryset)
         
         context['svg_data'] = mutation_fig
         context['cnv_fig'] = cnv_fig       
         context['cnv_fig_2'] = cnv_fig_2  
-        
+        """
+        # --- UPDATED HERE ---
+        # 1. Capture the unique filename returned by mutation_expression
+        plot_filename = mutation_expression(mut_data_queryset)
+        """
+        # Catch the TOO_SMALL error OR add the path to context
+        if plot_filename == "TOO_SMALL":
+            # Tell the template we don't have a plot, and provide the reason why
+            context['plot_filename'] = None
+            context['plot_error'] = "Not enough overlapping data to generate an Oncoprint heatmap (requires at least 2 samples and 2 distinct genes). Please refer to the table"
+
+        """
+        # 2. Add to context
+        if plot_filename:
+            context['plot_filename'] = plot_filename
+            context['plot_path'] = f"pics/{plot_filename}"
+
+        context['cnv_fig'] = cnv_fig
+        context['cnv_fig_2'] = cnv_fig_2
+
         # Ensure active_tab is still in context after get_pdx_context/get_tumor_context/get_patient_context
         if 'active_tab' not in context:
             context['active_tab'] = self.request.GET.get('active_tab', None)
@@ -220,14 +247,18 @@ class MutationTableView(FilteredSingleTableView):
                         l.append(j)
                         
         #plot data and save offline  a2=df[gene_str].apply(np.log2).values gene_a=a2.reshape(1,len(a2))
+        # Load the colorblind-safe palette
+        safe_colors = px.colors.qualitative.Safe # added by SK
+   
         fig_list=[]
         for j in range(0,len(l)):
-            fig=go.Box(y=df[l[j]].values,name=xaxis_l[j])
+            box_color = safe_colors[j % len(safe_colors)] # added by SK
+            fig=go.Box(y=df[l[j]].values,name=xaxis_l[j],marker_color=box_color) # box_color added by SK)
             fig_list.append(fig)
         
-        layout = go.Layout(title='Expression profile',
+        layout = go.Layout(title='Boxplot of expression profile',
         xaxis=dict(title="Sample ID"),
-        yaxis=dict(title="Expression values (in CPM)")
+        yaxis=dict(title="Expression values (in counts per million (CPM))")
         )
         if (len(fig_list)>0):
             fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div')
@@ -303,15 +334,16 @@ class MutationTableView(FilteredSingleTableView):
             if sample_id_str in i:
                 name_l.append(i[1:])
                 l.append(i)
-
+        safe_colors = px.colors.qualitative.Safe # added by SK
         fig_list=[]
           
         for j in range(0,len(l)):
-            fig=go.Box(y=df[l[j]].values,name=name_l[j])
+            box_color = safe_colors[j % len(safe_colors)] # added by SK
+            fig=go.Box(y=df[l[j]].values,name=name_l[j],marker_color=box_color) # box_color added by shiva
             fig_list.append(fig)
-        layout = go.Layout(font=dict(family="Arial"), title='Expression profile',
-        xaxis=dict(title="PDX ID"),
-        yaxis=dict(title="Expression values (in CPM)")
+        layout = go.Layout(font=dict(family="Arial"), title='Boxplot of expression profile',
+        xaxis=dict(title="Sample ID"), # while search for tumor sample IDs..
+        yaxis=dict(title="Expression values (in counts per million (CPM))")
         )
         if fig_list:
             fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div')
@@ -390,9 +422,10 @@ class MutationTableView(FilteredSingleTableView):
             y=list(df[pdx_id_q_str])
             d={}
             d[sample_id_str]=y
-            fig = px.box(d)
-            fig.update_layout(font=dict(family="Arial"), title='Expression profile',xaxis_title='Sample ID',
-                yaxis_title="Expression values (in CPM)",)
+            #fig = px.box(d)
+            fig = px.box(d, color_discrete_sequence=px.colors.qualitative.Safe) # added by SK
+            fig.update_layout(font=dict(family="Arial"), title='Boxplot of expression profile',xaxis_title='Sample ID',
+                yaxis_title="Expression values (in counts per million (CPM))",)
             fig_expression = plot(fig,output_type='div')
             context['fig_expression'] = fig_expression
             context['sample_id_str']=sample_id_str
@@ -407,7 +440,7 @@ class MutationTableView(FilteredSingleTableView):
         if pdx_id_q_int in df['tv_pdx_details_id'].unique():
             df = df[(df['tv_pdx_details_id'] == pdx_id_q_int)]
             pdxID = str(df['pdx_id'].unique()[0])
-            fig = px.line(df,x = "time", y ="volume",color_discrete_sequence=px.colors.qualitative.Alphabet, color="replicate",facet_col="drug",facet_col_wrap=2,width=1000,height=1000, labels={"time": "Time (days)", "volume": "Volume (mm\N{SUPERSCRIPT THREE})","replicate":"Replicates"},title="<b>Tumour volume data of  " +pdxID+"</b>")
+            fig = px.line(df,x = "time", y ="volume",color_discrete_sequence=px.colors.qualitative.Safe, color="replicate",facet_col="drug",facet_col_wrap=2,width=1000,height=1000, labels={"time": "Time (days)", "volume": "Volume (mm\N{SUPERSCRIPT THREE})","replicate":"Replicates"},title="<b>Tumour volume data of  " +pdxID+"</b>")
             fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
             fig.update_layout(font=dict(family="Arial"), title={'y':0.98,'x':0.5,'xanchor': 'center','yanchor': 'top','font_color':"black"})
             fig_expression2 = plot(fig, output_type="div")
@@ -467,8 +500,13 @@ def get_go_process(gene_info):
         try:
             go_process = str(gene_info[0]['go_process'], 'utf-8')
             go_process_n = go_process.split("|")
-            go_process_n = [i.capitalize() for i in go_process_n]
-            return go_process_n
+            #Capitalize, remove edge whitespace, and drop empty strings
+            go_process_n = [i.strip() for i in go_process_n if i.strip()]
+            # Remove duplicates while preserving the original sequence order
+            unique_go_process = list(dict.fromkeys(go_process_n))
+            return unique_go_process
+            #go_process_n = [i.capitalize() for i in go_process_n] commented by SK
+            #return go_process_n
         except (TypeError, ValueError, AttributeError):
             return []
     return []
@@ -496,8 +534,52 @@ def searchByGene(request):
         # Remove duplicates and limit to 10
         titles = sorted(list(set(titles)))[:10]
         return JsonResponse(titles, safe=False)
-    consequence= Mutation.objects.values_list('consequence',flat=True).distinct()
-    cnv_call_l = list(CnvCurated.objects.values_list('cnv_call',flat=True).distinct())
+    #consequence= Mutation.objects.values_list('consequence',flat=True).distinct()
+    #cnv_call_l = list(CnvCurated.objects.values_list('cnv_call',flat=True).distinct())
+    ## Added by SK
+    #-----------------------
+    raw_consequences = Mutation.objects.exclude(consequence__isnull=True).exclude(consequence__exact='').values_list('consequence', flat=True).distinct()
+
+    # Create a list of dictionaries with both the raw value and formatted display value
+    consequence = [
+        {
+            'raw': val,
+            'display': val.replace('_', ' ').capitalize().replace('Gsr', 'GSR')
+        }
+        for val in raw_consequences
+    ]
+    
+    raw_cnv_calls = CnvCurated.objects.exclude(cnv_call__isnull=True).exclude(cnv_call__exact='').values_list('cnv_call', flat=True).distinct()
+
+    # A mapping dictionary to explicitly set the exact formatting you want
+    cnv_format_map = {
+        "homdel": "Homdel",
+        "homodel": "Homdel", # Added both spellings just in case!
+        "loss": "Loss",
+        "gain": "Gain",
+        "gain-high": "Gain-High",
+        "GSR": "GSR"
+    }
+
+    cnv_call_l = []
+    seen_displays = set() #<-- 1. new tracker set to catch duplicates display
+    for val in raw_cnv_calls:
+        # .strip().lower() cleans up things like 'Gain\r' or ' loss ' so the map catches it
+        clean_val = val.strip().lower()
+
+        # Look it up in our map, or fallback to standard capitalization
+        display = cnv_format_map.get(clean_val, clean_val.capitalize())
+        display = display.replace('Gsr','GSR')
+        # <--- 2. THE DUPLICATE CHECK --->
+        # Only add to the list if we haven't seen this display name yet
+        if display not in seen_displays:
+            cnv_call_l.append({
+                'raw': val,       # Keep the raw database string safe
+                'display': display # What the user sees
+            })
+            seen_displays.add(display) # Mark this word as "seen"
+    # ---------------------------------
+
   
     context={ 
         'consequence':consequence,
@@ -512,7 +594,7 @@ def geneResult(request):
    
     # CNV search window 
     if('cnv_call' in request.GET): 
-        if (len(request.GET["gene"])!=0 and request.GET["cnv_call"]=='Search By CNV Call Type' ):
+        if (len(request.GET["gene"])!=0 and request.GET["cnv_call"]=='--Select CNV Calls--'):
             #gene only
             gene = request.GET["gene"]
             gene_info = get_gene_info(gene)
@@ -562,7 +644,7 @@ def geneResult(request):
             return render(request,'pdx/geneResult.html',context)
    
 
-        elif( len(request.GET["gene"])!=0 and request.GET["cnv_call"]!='Search By CNV Call Type' ):
+        elif( len(request.GET["gene"])!=0 and request.GET["cnv_call"]!='--Select CNV Calls--'):
             #cnv + gene
             gene_q = request.GET["gene"]
             cnv_call_q=str(request.GET["cnv_call"]).strip() 
@@ -630,7 +712,7 @@ def geneResult(request):
         elif(len(request.GET["gene"])==0  ):
             #CNV only
 
-            if (request.GET["cnv_call"]=='Search By CNV Call Type' ):
+            if (request.GET["cnv_call"]=='--Select CNV Calls--'):
                 return render(request,'pdx/error.html')
 
             cnv_call_q=str(request.GET["cnv_call"]).strip()
@@ -669,12 +751,15 @@ def geneResult(request):
             return render(request,'pdx/cnvResult.html',context)
 
     elif ('mutations' in request.GET ) :
-        if ( len(request.GET["gene"])==0 and request.GET["mutations"]!='Search By Mutations Type'):
+        if ( len(request.GET["gene"])==0 and request.GET["mutations"]!='--Select Mutations--'):
      
             #only mutations consequence -- (request.GET["mutations" != 'Search By Mutations Type')
             mutations=request.GET["mutations"]
 
             mutations_info = Mutation.objects.filter(consequence = mutations).values()
+            # 1. Capture the new unique filename added by SK
+            plot_name = mutation_expression_default(mutations_info, mutations)
+
             mutations_table = MutationTable(Mutation.objects.filter(consequence = mutations),prefix="1-")
             mutation_heatmap = mutation_expression_default(mutations_info, mutations)
         
@@ -683,15 +768,19 @@ def geneResult(request):
             if TableExport.is_valid_format(export_format):
                 exporter = TableExport(export_format, mutations_table)
                 return exporter.response("table.{}".format(export_format))
-
+            
+            # 2. Bulding context with dynamic paths..
             context={
             'mutations_info': mutations_info,
             'mutations_table': mutations_table,    
-            'mutation_heatmap': mutation_heatmap,
+            #'mutation_heatmap': mutation_heatmap,
+            'mutation_heatmap': plot_name, # This acts as your filename
+            'plot_filename': plot_name,
+            'plot_path': f"pics/{plot_name}" if plot_name else ""
             }
             return render(request,'pdx/mutationResult.html',context) 
        
-        elif (len(request.GET["gene"])!=0 and request.GET["mutations"]!='Search By Mutations Type'):
+        elif (len(request.GET["gene"])!=0 and request.GET["mutations"]!='--Select Mutations--'):
             #both mutations + gene
             mutations=request.GET["mutations"]
             gene_q=request.GET["gene"]
@@ -746,7 +835,7 @@ def geneResult(request):
             return render(request,'pdx/geneResult.html',context)
 
             
-        elif (len(request.GET["gene"])!=0 and request.GET["mutations"]=='Search By Mutations Type'):
+        elif (len(request.GET["gene"])!=0 and request.GET["mutations"]=='--Select Mutations--'):
             #gene only 
             gene = request.GET["gene"]
             gene_info = get_gene_info(gene)
@@ -803,6 +892,62 @@ def geneResult(request):
 
 ## For 'Search by mutation' Page
 def mutation_expression_default(mutations_info, mut_type):
+    #if len(mutations_info) == 0:
+    #    return "TOO_SMALL"
+
+    # --- FIX 1: Dynamic Cleaning ---
+    # Keep the full string for the title, but clean the mutation type for the plot markers
+    title_str = "Heatmap of sample and genes with the alteration type: " + mut_type
+    mut_type_clean = str(mut_type).split(',')[0].strip()
+
+    data_ls = []
+    for item in mutations_info:
+        pdx_bio_id = item['experiments_pdx_details_id']
+        biomakers = PdxBiomarkers.objects.filter(id=pdx_bio_id)
+        biomaker = biomakers.get()
+
+        biomaker_pdx_id = biomaker.pdx.pdx_id
+
+        # Inject the clean base name (e.g., 'inframe_insertion') into the data
+        #tuple = (biomaker_pdx_id, item['gene_symbol'], mut_type_clean)
+        # Inject the RAW combination name (mut_type) into the data, NOT mut_type_clean! added by SK
+        # This ensures the dataframe and the final legend contain the exact search string.
+        tuple = (biomaker_pdx_id, item['gene_symbol'], mut_type)
+        if tuple not in data_ls:
+            data_ls.append(tuple)
+
+    df = pd.DataFrame(data_ls, columns=['sample ID','gene','consequence'])
+    # --- ADD THIS LINE: The Semicolon Fix ---
+    # Hide the commas from pyoncoprint so combinations map to a single solid color
+    df['consequence'] = df['consequence'].apply(lambda x: str(x).replace(',', ';') if pd.notnull(x) else x)
+    df_3d = df.pivot_table(index='sample ID', columns='gene', values='consequence', aggfunc=','.join)
+
+    # --- FIX 2: Standardized Matrix Shape Check ---
+    # Replaced 'if num_rows <= 3' with our robust 2x2 matrix check
+    #if df_3d.shape[0] < 2 or df_3d.shape[1] < 2:
+    #    return "TOO_SMALL"
+
+    occur_mutation_ls = df['consequence'].unique()
+
+    # Customize the figure size
+    figsize = [13, 7]
+    if mut_type_clean == "missense_variant":
+        figsize = [27, 12]
+
+    # --- FIX 3: Removed duplicate pyoncoprint calls here ---
+    # (Your draw_oncoprint function already handles the heavy lifting perfectly!)
+
+    current_time = int(time.time())
+    unique_filename = f"default_mutation_{current_time}.png"
+    save_path = f"static/pics/{unique_filename}"
+
+    # Pass the unique save_path to your centralized drawing function
+    draw_oncoprint(df_3d, occur_mutation_ls, topplot=False, figsize=figsize,
+                   figtitle=save_path, change_leg=True)
+
+    return unique_filename
+"""
+def mutation_expression_default(mutations_info, mut_type):
     if len(mutations_info) == 0:
         return
     name_correction_map = {
@@ -834,7 +979,7 @@ def mutation_expression_default(mutations_info, mut_type):
     # Print the size
     num_rows, num_columns = df_3d.shape
     if num_rows <= 3:
-        return
+        return None # none added by SK
     occur_mutation_ls = df['consequence'].unique() # Get the distinct values in mutation, to add a mask on the legend   
     
     # Customize the figure size
@@ -856,8 +1001,23 @@ def mutation_expression_default(mutations_info, mut_type):
     # svg_data = svg_file.getvalue().decode() # retreive the saved data
     # svg_data = '<svg' + svg_data.split('<svg')[1] 
     # return svg_data
-    plt.savefig('static/pics/default_mutation.png')
-    return None
+    # commented by SK
+    #plt.savefig('static/pics/default_mutation.png')
+    #return None
+    
+     # --- NEW DYNAMIC FILENAME LOGIC ---
+    #import time
+    current_time = int(time.time())
+    unique_filename = f"default_mutation_{current_time}.png"
+    save_path = f"static/pics/{unique_filename}"
+
+    # Pass the unique save_path to draw_oncoprint via 'figtitle'
+    draw_oncoprint(df_3d, df['consequence'].unique(), topplot=False, figsize=[13, 7],
+                   figtitle=save_path, change_leg=True)
+
+    # CRITICAL: Return the filename for the view to use
+    return unique_filename
+"""
  
 
 def getExpression(gene):
@@ -906,7 +1066,7 @@ def getExpression(gene):
                         z=heatmap_df.values.tolist(),
                         x=heatmap_df.columns.tolist(),
                         y=heatmap_df.index.tolist(),
-                        hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z}',
+                        hovertemplate='Gene Name: %{x} <br>Sample Name: %{y}<br>Gene Expression Value: %{z:.3f}<extra></extra>',
                         #Setting the heatmap color
                         colorscale=[[0.0, "rgb(49,54,149)"],
                                     [0.1111111111111111, "rgb(69,117,180)"],
@@ -918,7 +1078,7 @@ def getExpression(gene):
                                     [0.7777777777777778, "rgb(244,109,67)"],
                                     [0.8888888888888888, "rgb(215,48,39)"],
                                     [1.0, "rgb(165,0,38)"]],
-                        colorbar=dict(title='CPM(counts)'),
+                        colorbar=dict(title='Counts per Million'),
                         name=''), 1, 2)
         fig.update_layout(width=700, height=700, autosize=False)
         fig.update_layout(yaxis=dict(title_text="Sample ID", title_standoff=25),)
@@ -926,7 +1086,7 @@ def getExpression(gene):
         #Hiding the colorscale of AR types
         fig.data[0].showscale = False
         fig.update_xaxes(title_text="Biomarkers", row=1, col=1)
-        fig.update_xaxes(title_text="Gene Expression", row=1, col=2)
+        fig.update_xaxes(title_text="Gene Expression (in counts per million (CPM))", row=1, col=2)
 
         fig_expression = plot(fig,output_type='div')
     else: 
@@ -936,7 +1096,7 @@ def getExpression(gene):
 
 
 
-# Updated By: Zhihan
+# Updated By: Zhihan /SK
 # Main functions for generating the Mutation and the CNV plots
     
 # Generate Oncoprint Heatmap for the pdx table of Mutations
@@ -961,16 +1121,41 @@ def mutation_expression(queryset):
             data_ls.append(tuple)
 
     df = pd.DataFrame(data_ls,columns=['sample ID','gene','consequence'])
+    """ commented by SK and updated with new code below..
     df.replace("missense_variant,splice_region_variant", "missense(splice_region) variant", inplace=True)
     df.replace("frameshift_variant,splice_region_variant", "frameshift(splice_region) variant)", inplace=True)
     df.replace("inframe_insertion,splice_region_variant", "inframe insertion(splice_region variant)", inplace=True)
     df.replace("splice_donor_variant,non_coding_transcript_variant", "splice_donor(non_code_transcript) variant", inplace=True)
-    
+    """
+    # Dynamically grab the first mutation type before the comma for the plot
+    #df['consequence'] = df['consequence'].apply(lambda x: str(x).split(',')[0].strip() if pd.notnull(x) and x != '' else x)
+    df['consequence'] = df['consequence'].apply(lambda x: str(x).replace(',', ';') if pd.notnull(x) else x)
     df_3d = df.pivot_table(index = 'sample ID',columns ='gene',values = 'consequence', aggfunc=','.join) 
     occur_mutation_ls = df['consequence'].unique() # Get the distinct values in mutation, to add a mask on the legend
+    """ commented by SK
     mutation_expression = draw_oncoprint(df_3d, occur_mutation_ls, topplot = True, figsize = [13, 6], 
                                          figtitle = 'static/pics/SampleId_mutation.png', change_leg = True)
     return mutation_expression
+    """
+    # --- ADD THIS SAFETY CHECK ---
+    # Heatmaps/Oncoprints generally need at least a 2x2 matrix to avoid clustering crashes.
+    # If we have less than 2 samples OR less than 2 genes, abort the plot.
+    #if df_3d.shape[0] < 2 or df_3d.shape[1] < 2:
+    #    return "TOO_SMALL"
+    # -----------------------------
+
+    # --- NEW DYNAMIC FILENAME LOGIC ADDED BY SK ---
+    current_time = int(time.time())
+    unique_filename = f"sample_mutation_{current_time}.png"
+    save_path = f"static/pics/{unique_filename}"
+    # Pass the unique save path to the drawing function
+    # Note: assuming draw_oncoprint uses the 'figtitle' argument to plt.savefig()
+    draw_oncoprint(df_3d, occur_mutation_ls, topplot=True, figsize=[13, 6],
+                   figtitle=save_path, change_leg=True)
+
+    # RETURN the unique filename so the view can catch it
+    return unique_filename
+
     
 
 def mutation_expression_2(mutations_info):
@@ -989,25 +1174,48 @@ def mutation_expression_2(mutations_info):
             data_ls.append(tuple)
             
     df = pd.DataFrame(data_ls,columns=['sample ID','gene','consequence'])
+    """ commented by SK and upated this with new code below..
     df.replace("missense_variant,splice_region_variant", "missense(splice_region) variant", inplace=True)
     df.replace("frameshift_variant,splice_region_variant", "frameshift(splice_region) variant)", inplace=True)
     df.replace("inframe_insertion,splice_region_variant", "inframe insertion(splice_region variant)", inplace=True)
     df.replace("splice_donor_variant,non_coding_transcript_variant", "splice_donor(non_code_transcript) variant", inplace=True)
-    
+    """
+    # Dynamically grab the first mutation type before the comma for the plot
+    #df['consequence'] = df['consequence'].apply(lambda x: str(x).split(',')[0].strip() if pd.notnull(x) and x != '' else x)
+    df['consequence'] = df['consequence'].apply(lambda x: str(x).replace(',', ';') if pd.notnull(x) else x)
+
     df_3d = df.pivot_table(index = 'sample ID',columns ='gene',values = 'consequence', aggfunc=','.join)
     df_final = df_3d.T
 
     occur_mutation_ls = df['consequence'].unique() # Get the distinct values in mutation, to add a mask on the legend
+    """ commented by SK
     mutation_expression = draw_oncoprint(df_final, occur_mutation_ls, topplot = False, figsize = [11, 6], 
     figtitle = 'static/pics/GeneId_mutation.png', change_leg = False)
-
-    
     return mutation_expression
+    """
+    # --- ADD THIS SAFETY CHECK ---
+    # Heatmaps/Oncoprints generally need at least a 2x2 matrix to avoid clustering crashes.
+    # If we have less than 2 samples OR less than 2 genes, abort the plot.
+    #if df_3d.shape[0] < 2 or df_3d.shape[1] < 2:
+    #    return "TOO_SMALL"
+    # -----------------------------
+     # --- NEW DYNAMIC FILENAME LOGIC ---
+    current_time = int(time.time())
+    unique_filename = f"gene_mutation_{current_time}.png"
+    save_path = f"static/pics/{unique_filename}"
+
+    # Pass the dynamic path to draw_oncoprint
+    draw_oncoprint(df_final, occur_mutation_ls, topplot=False, figsize=[11, 6],
+                   figtitle=save_path, change_leg=False)
+
+    # CRITICAL: Return the filename so the HTML knows what to display!
+    return unique_filename
 
 def draw_patch(ax, position_tup, w, h, color, lw, zorder):
     marker_patch = Rectangle(position_tup, w, h, color=color, lw = lw, zorder = zorder)
     ax.add_patch(marker_patch)
-    
+""" commented by SK as this function draw_legend is using the draw_patch logic twice!
+# replaced this function and draw_oncoprint function below
 # Customize the legend in mutation plot
 # By drawing the `rectangle`s (markers) manually
 def draw_legend(ax_legend, mutation_markers):
@@ -1054,7 +1262,8 @@ def draw_legend(ax_legend, mutation_markers):
 
     ax_legend.set_yticks([])
     ax_legend.set_title('Mutation Type', loc = 'left', fontdict = {'fontsize': 10})
-
+"""
+""" commented by SK see above updated code
 def draw_oncoprint(df_1, occur_mutation_ls, topplot, figsize, figtitle, change_leg):
     # Define base sizes
     base_width = figsize[0]  # Minimum width
@@ -1064,7 +1273,7 @@ def draw_oncoprint(df_1, occur_mutation_ls, topplot, figsize, figtitle, change_l
     # Adjust these scaling factors as needed
     width_scaling_factor = 0.3  # Increase for wider plots with more genes
     height_scaling_factor = 0.8  # Increase for taller plots with more samples
-
+    
     mutation_markers = {key: mutation_markers_origin[key] for key in occur_mutation_ls if key in mutation_markers_origin}
     
     fig_width = base_width + len(df_1.columns) * width_scaling_factor
@@ -1124,6 +1333,204 @@ def draw_oncoprint(df_1, occur_mutation_ls, topplot, figsize, figtitle, change_l
     # The mutation plot in different pages are stored in different static locations to distinguish.
     plt.savefig(figtitle)
     return None
+"""
+
+# Working code added by SK
+def draw_legend(ax_legend, mutation_markers):
+    ax_legend.clear()
+
+    ax_legend.set_xlim(0, 1)
+
+    # 1 item per row
+    num_rows = len(mutation_markers)
+    ax_legend.set_ylim(-3.0 * num_rows, 2.0)
+
+    for index, (key, value) in enumerate(mutation_markers.items()):
+
+        # Everything stays in column 0 (the far left)
+        x_pos = 0.0
+
+        # Move down 2.0 units for every new item
+        y_pos = -(index * 3.0)
+        text_y = y_pos + 0.2
+
+        # Draw the background grey bar (widened to 0.05 for better visibility)
+        draw_patch(ax_legend, (x_pos, y_pos), 0.05, 0.4, 'lightgrey', 0, 0)
+        # --- CRITICAL FIX: Format the label text ---
+        # 1. Replace underscores with spaces
+        # 2. Use .title() to capitalize the first letter of every word
+        # --- CRITICAL FIX: Format the label text but protect acronyms ---
+        if key == 'GSR':
+            formatted_key = 'GSR'
+        else:
+            # Replace underscores with spaces and capitalize words
+            formatted_key = key.replace('_', ' ').title()
+
+        # Draw the formatted text label next to the bar
+        ax_legend.text(x_pos + 0.08, text_y, formatted_key, va='center', fontsize=11)
+
+        color = value['color']
+        zorder = value['zindex']
+
+        # Draw the specific marker style inside the bar
+        if value['marker'] == 'fill':
+            if ('width' in value) and ('height' in value):
+                w = value['width'] * 0.05
+                h = value['height'] * 0.4
+                draw_patch(ax_legend, (x_pos + (0.05-w)/2, y_pos + (0.4-h)/2), w, h, color, 0, zorder)
+            elif ('width' not in value) and ('height' in value):
+                h = value['height'] * 0.4
+                draw_patch(ax_legend, (x_pos, y_pos + (0.4-h)/2), 0.05, h, color, 0, zorder)
+            else:
+                draw_patch(ax_legend, (x_pos, y_pos), 0.05, 0.4, color, 0, zorder)
+
+    # Clean up the axis lines
+    ax_legend.set_yticks([])
+    ax_legend.set_xticks([])
+    ax_legend.axis('off')
+
+    # Legend Title
+    ax_legend.set_title('Genetic Alterations', loc='left', fontdict={'fontsize': 14}, pad=10)
+
+
+#Added by Shiva to fix the bar width and title overlap of genes with least sequence variants or mutations..
+# this code prevents legend streching
+def draw_oncoprint(df_1, occur_mutation_ls, topplot, figsize, figtitle, change_leg):
+    # Check exactly how many items are on each axis
+    num_x_items = len(df_1.columns)
+    num_y_items = len(df_1.index)
+
+    # --- FIX : Smart Legend-Aware Height ---
+    # Calculate how much physical height the legend needs (2 items per row)
+    #legend_rows = (len(occur_mutation_ls) // 2) + 1
+    # Every mutation gets its own row now, so rows = total items
+    legend_rows = len(occur_mutation_ls)
+    # 0.35 inches per row looks perfectly spaced for vertical lists
+    min_legend_height = legend_rows * 0.5 + 3 # 0.6 inches per legend row
+
+    # Base figure calculations
+
+    # --- FIX 1: Aggressive Scaling for Overlap Prevention ---
+    fig_width = max(6, num_x_items * 0.25 + 3)
+
+    #fig_height = max(5, num_y_items * 0.25 + 3)
+    # Use the max of: standard height, calculated data height, OR legend height
+    fig_height = max(6, num_y_items * 0.25 + 3, min_legend_height)
+    figsize_adjusted = (fig_width, fig_height)
+    #commented by SK
+    #mutation_markers = {key: mutation_markers_origin[key] for key in occur_mutation_ls if key in mutation_markers_origin}
+    # --- NEW DYNAMIC LEGEND BUILDER ---
+    """
+    mutation_markers = {}
+    for mut_key in occur_mutation_ls:
+        #print(f"DEBUG: Processing key: '{mut_key}'")
+        # 1. If you manually styled this exact combination in your dictionary, use it!
+        if mut_key in mutation_markers_origin:
+            #print(f"DEBUG: Found direct match for: '{mut_key}'")
+            mutation_markers[mut_key] = mutation_markers_origin[mut_key]
+
+        else:
+            # 2. If it's a new combination, extract the primary mutation to steal its color
+            primary_mut = str(mut_key).split(',')[0].strip()
+
+            if primary_mut in mutation_markers_origin:
+                # Register the FULL combination string, but paint it with the PRIMARY color
+                mutation_markers[mut_key] = mutation_markers_origin[primary_mut]
+            else:
+                # Fallback safety color just in case it's completely unrecognized
+                mutation_markers[mut_key] = dict(marker="fill", color="#808080", zindex=1)
+    """
+    mutation_markers = {}
+    for mut_key in occur_mutation_ls:
+
+        # Check if the exact string (or our new " + " combination) is in your dictionary
+        if mut_key in mutation_markers_origin:
+            mutation_markers[mut_key] = mutation_markers_origin[mut_key]
+        else:
+            # Fallback color for anything you forgot to add to your dictionary
+            mutation_markers[mut_key] = dict(marker="fill", color="#808080", zindex=1)
+            print(f"WARNING: No color defined for {mut_key}") # Helps you debug!
+    op = pyoncoprint.OncoPrint(df_1)
+
+    # Increased gap to give cells breathing room
+    fig, axes = op.oncoprint(mutation_markers, figsize=figsize_adjusted, gap=[0.3, 0.1],
+                             gene_sort_method='default', sample_sort_method='unsorted',
+                             ratio_template="{0:.1%}", legend=True, topplot=topplot, rightplot=True)
+
+    # --- FIX 2: Title Overlap Resolution ---
+    # Put title precisely at 92% of the figure height to close the massive gap
+    fig.suptitle("Heatmap of Mutations on Samples", fontsize=20, y=0.92)
+    fig.patch.set_facecolor('white')
+
+    ax_main = axes[0]
+
+    # --- FIX 3: X-Axis (Gene Labels) Readability ---
+    # Increased labelsize to 14, pad=2 or pad=0 to snap them close to the grid
+    ax_main.tick_params(axis='x', pad=0, labelsize=8)
+    plt.setp(ax_main.get_xticklabels(), rotation=45, ha='right', rotation_mode='anchor')
+    #ax_main.axis('tight') # 'tight' prevents detached whitespace better than 'auto'
+    # Force the axes to hug the data tightly
+    ax_main.set_xlim(-0.5, num_x_items - 0.5)
+    ax_main.set_ylim(-0.5, num_y_items - 0.5)
+
+    # --- FIX 4: Y-Axis (Sample Labels) Readability --- lock y axis label to the grid --
+    # pad=1 pulls the sample names right up against the grid pad=0 removes the cushion. ha=right forces the text to align flush right.
+    ax_main.tick_params(axis='y', which='major', pad=2, length=0, labelsize=9)
+    plt.setp(ax_main.get_yticklabels(), ha='right', va='center')
+
+    # Right-side bar chart labels (if present)
+    if len(axes) >1:
+        ax_right = axes[1]
+        ax_right.tick_params(axis='y', which='major', pad=2,length=0, labelsize=9)
+        plt.setp(ax_right.get_yticklabels(), ha='left', va='center')
+
+        #ax_right = axes[-2]
+        # Apply the title and X-axis ticks correctly
+        ax_right.set_title('Count of mutation on samples', loc='left', fontdict={'fontsize': 11}, pad=15)
+        ax_right.tick_params(axis='x', pad=2, rotation=0, labelsize=9) # Applied only to X so that don't break Y
+
+    # --- FIX 5: Stop Legend from Stretching ---
+    ax_legend = axes[-1]
+
+    # We clear the default pyoncoprint legend and draw our custom fixed-width one
+    if 'draw_legend' in globals():
+        draw_legend(ax_legend, mutation_markers)
+    else:
+        # Fallback if draw_legend isn't found
+        ax_legend.set_xlim(0, 1)
+        ax_legend.axis('off')
+    # --- NEW FIX: Decrease Custom Legend Font Size ---
+    # loop through the text objects AFTER draw_legend has created them!
+    for text_obj in ax_legend.texts:
+        text_obj.set_fontsize(8) # Adjust this number (e.g., 6, 8, 10) to fit the needs
+    # ------------------------------------------------
+
+    if topplot:
+        ax_top = axes[2]
+        ax_top.tick_params(left=False)
+        ori_ytick = ax_top.get_yticks()
+        if len(ori_ytick) >= 2:
+            ax_top.set_yticks([ori_ytick[0], ori_ytick[-1]])
+        ax_top.tick_params(axis='y', which='major', pad=5, labelsize=9)
+        for spine in ax_top.spines.values():
+            spine.set_visible(False)
+
+        ax_top.axis('equal')
+        ax_top.set_title('Count of mutation on genes', loc='left', fontdict={'fontsize': 11}, pad=15)
+
+    # --- FIX 6: Clean Layout & Save ---
+    # tight_layout handles the margins cleanly, leaving the top 10% for the suptitle
+    plt.tight_layout(rect=[0, 0, 1, 0.90])
+
+    # Save the plot to the physical path provided
+    plt.savefig(figtitle, bbox_inches='tight', dpi=120)
+
+    # CRITICAL: Close the figure to prevent memory leaks
+    plt.close(fig)
+
+    return None
+
+
 
 # Draw CNV Call figures
 def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby):
@@ -1191,15 +1598,16 @@ def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby):
                             # colorscale = dcolorsc, 
                             # colorbar = dict(thickness=25,tickvals=tickvals, ticktext=ticktext),
                             colorscale = colorscale_call  ,
-                            zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
-                            colorbar=dict(title = "Call Type", thickness = 10, title_side ='top', outlinewidth = 2, 
+                            zmin=-0.5, zmax=5.5,  # UPDATED bounds added by SK to get rid of gradient color squashing..
+                            #zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
+                            colorbar=dict(title = "Call Type", thickness = 10, title_side ='top', outlinewidth = 2,len=120,lenmode='pixels', tickmode='array', #UPDATED by SK 
                                           # len = color_scale,  
                             ticktext = list(value_map_occurred.keys()), tickvals = list(value_map_occurred.values()), ), 
                             name='', showscale=True,  ygap=2, xgap = 2, hovertext=hover_text_call, hoverinfo="text",))
         
         fig.update_layout( xaxis_title="Gene", yaxis_title="Sample ID",
             width = width, height = height, plot_bgcolor='white',# background color of heatmap
-            xaxis=dict(tickmode='auto',tickangle=-45, tickfont = dict(size=8), ticklen = 0.3, tickwidth = 0.1),) 
+            xaxis=dict(tickmode='auto',tickangle=-45, tickfont = dict(size=9), ticklen = 0.3, tickwidth = 0.1),) # fontsize chagned to 9 SK
         fig.update_yaxes(showgrid=False) 
     
     else:       # Reverse the plot
@@ -1207,15 +1615,35 @@ def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby):
         fig = go.Figure(data= go.Heatmap(
                             z = reversed_df_call.values.tolist(),  x = reversed_df_call.columns.tolist() , y = reversed_df_call.index,  
                             colorscale = colorscale_call  ,
-                            zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
-                            colorbar=dict( title = "Call Type",  thickness = 10, title_side ='top', outlinewidth = 2, len = 120, lenmode = 'pixels',
+                            zmin=-0.5, zmax=5.5,  # UPDATED bounds by SK
+                            #zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
+                            colorbar=dict( title = "Call Type",  thickness = 10, title_side ='top', outlinewidth = 2, len = 120, lenmode = 'pixels',tickmode='array', # UPDATED by SK
                             ticktext = list(value_map_occurred.keys()), tickvals = list(value_map_occurred.values()), ), 
                             name='', showscale=True,  ygap=2, xgap = 2, hovertext=hover_text_call, hoverinfo="text",))
+
+        # --- APPLYING THE MARGIN AND TITLE FIX HERE --- added by Shiva
+        fig.update_layout(
+            width = height, height = width,
+            xaxis_title="Sample ID", yaxis_title="Gene",
+            title={
+                'text': "Heatmap of Copy Number across PDX samples",
+                'y': 0.98,
+                'x': 0.5,
+                'xanchor': 'center',
+                'yanchor': 'top',
+                'font': dict(family="Arial", size=14)
+            },
+            margin=dict(t=80), # Adds the top spacing
+            plot_bgcolor='white',
+            xaxis=dict(tickmode='auto',tickangle = -45, tickfont = dict(size=9), ticklen = 0.3, tickwidth = 0.1), # font size changed to 9 SK
+        )
         
+        """ commented by SK
         fig.update_layout(font=dict(family="Arial"), title="Heatmap of Copy Number across PDX samples", xaxis_title="Sample ID", yaxis_title="Gene",
         width = height, height = width, plot_bgcolor='white',# background color of heatmap
         xaxis=dict(tickmode='auto',tickangle = -45, tickfont = dict(size=8), ticklen = 0.3, tickwidth = 0.1),) 
         #yaxis = dict(tickcolor = 'yellow',tickwidth = 5.5, scaleanchor = 'y'), 
+        """
     
     fig.update_xaxes(tickfont_family="Arial") # Change font to make the x-axis bolded
     fig_expression = plot(fig,output_type='div')
@@ -1329,8 +1757,9 @@ def draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed):
     fig = go.Figure(data= go.Heatmap(
                         z = numeric_df_call.values.tolist(),  x = numeric_df_call.columns.tolist() , y = numeric_df_call.index, 
                         colorscale = colorscale_call, 
-                        zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
-                        colorbar=dict(title = "Call Type", thickness = 10, title_side ='top', outlinewidth = 2, len = 120, lenmode = 'pixels',
+                        zmin=-0.5, zmax=5.5,  # UPDATED bounds by AK
+                        #zmin=0, zmax=5,  # Explicitly set range to ensure proper color mapping
+                        colorbar=dict(title = "Call Type", thickness = 10, title_side ='top', outlinewidth = 2, len = 120, lenmode = 'pixels',tickmode='array', # UPDATED
                             ticktext = list(value_map_occurred.keys()), tickvals = list(value_map_occurred.values()), ), 
                         name='', showscale=True,  ygap=2, xgap = 1, dx = 10, dy = 1,
                         hovertext=hover_text, hoverinfo="text",
@@ -1345,9 +1774,21 @@ def draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed):
         
     fig.update_layout(
         width = width, height = height,
-        xaxis_title = x_title, yaxis_title = y_title, title="Heatmap of Copy Number across PDX samples",
+        xaxis_title = x_title, yaxis_title = y_title, #title="Heatmap of Copy Number across PDX samples",
+        # --- NEW TITLE AND MARGIN CONFIGURATION --- ## added by SK to fix the title of the heatmap getting trimmed...
+        title={
+            'text': "Heatmap of Copy Number across PDX samples",
+            'y': 0.98,          # Positions it near the top
+            'x': 0.5,           # Centers it horizontally
+            'xanchor': 'center',
+            'yanchor': 'top',
+            'font': dict(size=14) # Easily change this number to scale the text!
+        },
+        margin=dict(t=80), # Forces 80 pixels of blank space at the top so the title isn't cut off
+        # ------------------------------------------
+
         plot_bgcolor='white',
-        xaxis=dict(tickmode='auto',tickangle = -45, tickfont = dict(size=8), ticklen = 0.3, tickwidth = 0.1),
+        xaxis=dict(tickmode='auto',tickangle = -45, tickfont = dict(size=9), ticklen = 0.3, tickwidth = 0.1),# here font size changed to 9 by SK
         yaxis=dict(tickmode='auto',tickfont = dict(size=8), ticklen = 0.3, tickwidth = 0.1),
         hovermode='x unified',
         )
@@ -1370,7 +1811,109 @@ def adjustHeatmapLayout(heatmap_df, fig):
             autosize=True
         )
     return fig
+### New Helper function added by SK to format the copy number values
+def safe_format_copy(val):
+    # 1. Catch standard empty values and Pandas NaNs
+    if pd.isna(val) or val is None or val == '':
+        return "N/A"
 
+    # 2. Catch literal strings like "nan", "NaN", or "null"
+    if str(val).strip().lower() in ['nan', 'na', 'n/a', 'null']:
+        return "N/A"
+
+    # 3. Safely force the value to a float and apply formatting rules
+    try:
+        f_val = float(val)
+        
+        # Final safety check for math-level NaNs
+        if math.isnan(f_val):
+            return "N/A"
+            
+        # --- NEW FORMATTING LOGIC ---
+        # If it's a true zero, format as standard 0.000
+        if f_val == 0.0:
+            return "0.000"
+            
+        # If the absolute value is smaller than 0.001, use scientific notation
+        if abs(f_val) < 0.001:
+            return f"{f_val:.3e}"
+        else:
+            # Otherwise, use standard formatting with 3 decimal places
+            return f"{f_val:.3f}"
+            
+    except (ValueError, TypeError):
+        # If it's somehow text (e.g. "Pending" or "Gain"), just return the text
+        return str(val)
+
+# mew updated function added by SK
+def get_hover_text_call(df_call_filled, df_hover, reversed):
+    hover_text = []
+    for i in range(len(df_call_filled.index)):
+        row_text = []
+        for j in range(len(df_call_filled.columns)):
+            z_value = df_call_filled.iloc[i, j]
+            copy_value = df_hover.iloc[i, j]
+
+            # --- USE OUR NEW HELPER ---
+            copy_display = safe_format_copy(copy_value)
+
+            # If there's no copy value, hide it from the tooltip completely to keep it clean
+            if copy_display == "N/A":
+                if reversed is True:
+                    row_text.append(f'Gene Name: {df_call_filled.index[i]}<br>Sample ID: {df_call_filled.columns[j]}<br>CNV Call: {z_value}')
+                else:
+                    row_text.append(f'Gene Name: {df_call_filled.columns[j]}<br>Sample ID: {df_call_filled.index[i]}<br>CNV Call: {z_value}')
+            else:
+                if reversed is True:
+                    row_text.append(f'Gene Name: {df_call_filled.index[i]}<br>Sample ID: {df_call_filled.columns[j]}<br>CNV Call: {z_value}<br>Copy Value: {copy_display}')
+                else:
+                    row_text.append(f'Gene Name: {df_call_filled.columns[j]}<br>Sample ID: {df_call_filled.index[i]}<br>CNV Call: {z_value}<br>Copy Value: {copy_display}')
+        hover_text.append(row_text)
+    return hover_text
+
+#### New updated code added by SK
+def get_discrete_scale(distin_value_call):
+    # Get the colors of Colorbar to be displayed based on the occurred CNV Calls
+    value_map = {"No change": 0, "Homdel": 1, "Loss": 2, "Gain": 3, "Gain-High": 4, "GSR": 5}
+    #color_map = {0: 'rgb(78, 75, 75)', 1: 'rgb(211, 95, 183)', 2: 'rgb(64, 176, 166)', 3: 'rgb(212, 17, 89)', 4: 'rgb(230, 98, 24)', 5: 'rgb(135, 206, 250)'}
+    #converted to color-blind rgb for cnv plot
+    color_map = {
+    0: 'rgb(120,120,120)',   # gray
+    1: 'rgb(204,121,167)',   # purple/pink
+    2: 'rgb(0,114,178)',     # blue
+    3: 'rgb(213,94,0)',      # vermillion
+    4: 'rgb(230,159,0)',     # orange
+    5: 'rgb(86,180,233)'     # sky blue
+    }
+
+    # Always show all possible call types in the color bar, regardless of what's in the data
+    all_values = [0, 1, 2, 3, 4, 5]  # All possible CNV call values
+    value_map_occurred = {}
+    colorscale_call = []
+
+    #### New code added by Shiva to create boundary for each color to get rid of gradients
+    num_colors = len(all_values)
+    for index, i in enumerate(all_values):
+        color = color_map[i]
+
+        # Calculate strict boundaries to prevent Plotly from blending colors
+        step_start = index / num_colors
+        step_end = (index + 1) / num_colors
+
+        # Append twice to create a sharp step (no gradient)
+        colorscale_call.append([step_start, color])
+        colorscale_call.append([step_end, color])
+
+        # Always include ALL labels, regardless of whether they exist in the data
+        for k in value_map.keys():
+            if value_map[k] == i:
+                value_map_occurred[k] = i
+
+    return (value_map_occurred, colorscale_call)
+
+
+
+""" commented both the functions below by SK and added the new functions above
 def get_hover_text_call(df_call_filled, df_hover, reversed):
     hover_text = []
     for i in range(len(df_call_filled.index)):
@@ -1409,7 +1952,7 @@ def get_discrete_scale(distin_value_call): # Get the colors of Colorbar to be di
                 value_map_occurred[k] = i
 
     return (value_map_occurred, colorscale_call)
-
+"""
 
 def get_hover_text(df, hover_df, reversed):
     hover_map = {0: "No change", 1: "Homdel", 2: "Loss", 3: "Gain", 4: "Gain-High", 5: "GSR"}
@@ -1422,10 +1965,19 @@ def get_hover_text(df, hover_df, reversed):
                 # if not pd.isna(z_value):
                 # else: row_text.append('')  # Empty hover if z is null
                 copy_value = hover_df.iloc[i, j]
+                """ commented by SK
                 if pd.isna(copy_value):
                     row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}')
                 else:
                     row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}<br>Copy Value: {copy_value}') 
+                """
+                 # --- NEW: Safely format to 3 decimal places ---
+                copy_display = safe_format_copy(copy_value)
+
+                if copy_display == "N/A":
+                    row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}')
+                else:
+                    row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}<br>Copy Value: {copy_display}')
             hover_text.append(row_text)
     else: # Generate the hover_text of reversed heatmaps
         for j in range(len(df.columns)):
@@ -1433,11 +1985,19 @@ def get_hover_text(df, hover_df, reversed):
             for i in range(len(df.index)):
                 z_value = df.iloc[i, j] 
                 copy_value = hover_df.iloc[i, j]
-                
+                """ commented by SK
                 if pd.isna(copy_value):
                     row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}')
                 else:
                     row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}<br>Copy Value: {copy_value}') 
+                """
+                # --- NEW: Safely format to 3 decimal places ---
+                copy_display = safe_format_copy(copy_value)
+
+                if copy_display == "N/A":
+                    row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}')
+                else:
+                    row_text.append(f'Gene Name: {df.columns[j]}<br>Sample ID: {df.index[i]}<br>CNV Call: {hover_map[z_value]}<br>Copy Value: {copy_display}')
             hover_text.append(row_text)
 
     return hover_text

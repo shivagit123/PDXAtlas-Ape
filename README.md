@@ -103,7 +103,7 @@ python manage.py runserver
 
 ## 📁 Project Structure
 
-    mural_InternalV1_Melb216/
+    pdxatlas_mock/
     ├── clinical/
     ├── pdx/
     ├── mutations/
