@@ -14,7 +14,8 @@ class Patient(models.Model):
     id = models.AutoField(primary_key=True) 
     patient_number = models.CharField(max_length=31, unique=True, verbose_name='Patient Number') #eg 156,162
     psa = models.CharField(max_length=5,verbose_name='PSA') #16.8, 5.8
-    patient_consent_to_share_data = models.CharField(max_length=50,verbose_name='Consent to share data')  
+    #patient_consent_to_share_data = models.CharField(max_length=50,verbose_name='Consent to share data')  
+    patient_consent_to_share_data = models.CharField(max_length=255,null=True,blank=True,default="Yes, subject to ethical review")
     sex = models.CharField(max_length=10,verbose_name='Sex') #Male
     patient_diagnosis = models.CharField(max_length=50,verbose_name='Diagnosis',blank=False) #Prostate Cancer
     dCreated = models.DateTimeField(verbose_name='Created Date', null=True) # 2022-05-01 1:00:00
