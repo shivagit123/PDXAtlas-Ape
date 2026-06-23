@@ -2,7 +2,7 @@
 
 A modern Django web application for managing, searching, and visualizing
 **Patient-Derived Xenograft (PDX)** models and associated
-clinical/experimental datasets.
+clinical/experimental datasets.[PDX-Atlas development version code]
 
 ## 🚀 Quick Start for New Developers
 
@@ -60,7 +60,7 @@ python3.12 -m venv venv
 source venv/bin/activate
 pip install --upgrade pip
 pip install -r requirements.txt
-mysql -u root -p < database_setup/mockdb_data_dump.sql
+mysql -u root -p < database_setup/<mysqldata>_dump.sql
 python deployment/setup_environment.py
 python manage.py makemigrations
 python manage.py migrate
@@ -101,7 +101,7 @@ python manage.py runserver
 
 ## 📁 Project Structure
 
-    pdxatlas_prod/
+    PDXAtlas_dev/
     ├── clinical/
     ├── pdx/
     ├── mutations/
@@ -119,4 +119,3 @@ python manage.py runserver
 ## 📬 Contact
 
 -   **Keerthikumar Shivakumar** -- Shivakumar.Keerthikumar@petermac.org
--   **Yuchen Wu** -- chnyuchen.wu@gmail.com
