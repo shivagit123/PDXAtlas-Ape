@@ -41,6 +41,24 @@ import pyoncoprint
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
+# --- ADDING THIS HELPER FUNCTION AT THE TOP for table sorting for mutations & CNV data ---
+def render_with_ajax_check(request, template_name, context):
+    """
+    Checks if the frontend is asking for a specific table via AJAX.
+    If yes, returns ONLY the HTML for that table. Otherwise, returns the full page.
+    """
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        target_table = request.headers.get('x-target-table')
+        
+        if target_table == 'mutations' and 'mutations_table' in context:
+            return render(request, 'pdx/partial_table.html', {'table': context['mutations_table']})
+        elif target_table == 'cnvs' and 'cnv_table' in context:
+            return render(request, 'pdx/partial_table.html', {'table': context['cnv_table']})
+            
+    # If not AJAX, return the normal full page
+    return render(request, template_name, context)
+
+
 global mutation_markers_origin
 mutation_markers_origin = {
         "missense_variant": dict(marker="fill", color="#D41159", zindex=1),
@@ -78,6 +96,16 @@ class PdxOverviewTableView(FilteredSingleTableView):
     paginate_by = 8
     filter_class = OverviewFilter
     form_helper_class = OverviewFilterFormHelper
+    # --- ADD THIS METHOD TO ENABLE AJAX SORTING & PAGINATION ---
+    def render_to_response(self, context, **response_kwargs):
+        if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            target_table = self.request.headers.get('x-target-table')
+
+            # SingleTableView passes the table object under the context name 'table'
+            if target_table == 'browse_table' and 'table' in context:
+                return render(self.request, 'pdx/partial_table.html', {'table': context['table']})
+
+        return super().render_to_response(context, **response_kwargs)
 
 
 #Search by IDs
@@ -89,6 +117,22 @@ class MutationTableView(FilteredSingleTableView):
     paginate_by = 150
     filter_class = MutationFilter
     form_helper_class = MutationFilterFormHelper
+
+    # --- ADD THIS BLOCK ---
+    def render_to_response(self, context, **response_kwargs):
+        if self.request.headers.get('x-requested-with') == 'XMLHttpRequest':
+            target_table = self.request.headers.get('x-target-table')
+
+            # Note: In SingleTableView, the primary table is usually passed as 'table'
+            if target_table == 'mutations' and 'table' in context:
+                return render(self.request, 'pdx/partial_table.html', {'table': context['table']})
+            elif target_table == 'cnvs' and 'cnv_table' in context:
+                return render(self.request, 'pdx/partial_table.html', {'table': context['cnv_table']})
+            # --- ADDING THIS NEW CONDITION FOR DRUG DOSING ---
+            elif target_table == 'drug_dosing' and 'drug_dosing_table' in context:
+                return render(self.request, 'pdx/partial_table.html', {'table': context['drug_dosing_table']})
+        return super().render_to_response(context, **response_kwargs)
+    # ----------------------
 
     def get_context_data(self, **kwargs):
         context = super(MutationTableView, self).get_context_data(**kwargs)
@@ -112,8 +156,55 @@ class MutationTableView(FilteredSingleTableView):
         cnv_info = context['cnv_info']     # cnv_df = read_frame(cnv_info)
         d_value = len(cnv_info.values_list('gene_symbol', flat=True).distinct())
         
-        cnv_fig = process_cnv_to_fig_call(cnv_info, (53 - d_value)*(d_value+2), 270, False, 'id') #length, height
-        cnv_fig_2 = process_cnv_to_fig_call_3(cnv_info)
+
+        """
+        # --- DYNAMIC FILENAME EXTRACTION FOR ID SEARCHES ---
+        search_query_name = "search_result"
+        if query_request.get('experiments_pdx_details_id__pdx__pdx_id'):
+            pdx_pk = query_request.get('experiments_pdx_details_id__pdx__pdx_id')
+            pdx_obj = Pdx.objects.filter(id=pdx_pk).first()
+            search_query_name = pdx_obj.pdx_id if pdx_obj else f"pdx_{pdx_pk}"
+        elif query_request.get('experiments_pdx_details_id__pdx__sample'):
+            sample_pk = query_request.get('experiments_pdx_details_id__pdx__sample')
+            sample_obj = TumorSample.objects.filter(id=sample_pk).first()
+            search_query_name = sample_obj.sample_id if sample_obj else f"sample_{sample_pk}"
+        elif query_request.get('experiments_pdx_details_id__pdx__sample__patient'):
+            patient_pk = query_request.get('experiments_pdx_details_id__pdx__sample__patient')
+            patient_obj = Patient.objects.filter(id=patient_pk).first()
+            search_query_name = patient_obj.patient_number if patient_obj and hasattr(patient_obj, 'patient_number') else f"patient_{patient_pk}"
+        """
+        # --- DYNAMIC FILENAME EXTRACTION FOR ID SEARCHES (SAFE VERSION) ---
+        search_query_name = "search_result"
+
+        if query_request.get('experiments_pdx_details_id__pdx__pdx_id'):
+            pdx_pk = query_request.get('experiments_pdx_details_id__pdx__pdx_id')
+            pdx_obj = Pdx.objects.filter(id=pdx_pk).first()
+            search_query_name = getattr(pdx_obj, 'pdx_id', None) or f"pdx_{pdx_pk}"
+
+        elif query_request.get('experiments_pdx_details_id__pdx__sample'):
+            sample_pk = query_request.get('experiments_pdx_details_id__pdx__sample')
+            sample_obj = TumorSample.objects.filter(id=sample_pk).first()
+            # Safely check multiple possible field names, falling back to the primary key ID
+            search_query_name = (
+                getattr(sample_obj, 'sample_id', None) or
+                getattr(sample_obj, 'sample_name', None) or
+                getattr(sample_obj, 'name', None) or
+                f"sample_{sample_pk}"
+            )
+
+        elif query_request.get('experiments_pdx_details_id__pdx__sample__patient'):
+            patient_pk = query_request.get('experiments_pdx_details_id__pdx__sample__patient')
+            patient_obj = Patient.objects.filter(id=patient_pk).first()
+            search_query_name = (
+                getattr(patient_obj, 'patient_number', None) or
+                getattr(patient_obj, 'name', None) or
+                f"patient_{patient_pk}"
+            )
+        # -----------------------------------------------------------------
+        # Pass the dynamic filename into the CNV plot functions
+        
+        cnv_fig = process_cnv_to_fig_call(cnv_info, (53 - d_value)*(d_value+2), 270, False, 'id',filename=f"{search_query_name}_cnv_heatmap") #length, height
+        cnv_fig_2 = process_cnv_to_fig_call_3(cnv_info,filename=f"{search_query_name}_cnv_details")
         """ commented by SK
         mutation_fig = mutation_expression(mut_data_queryset)
         
@@ -182,6 +273,10 @@ class MutationTableView(FilteredSingleTableView):
         #find pdx_info
         pdx_info=Pdx.objects.filter(sample_id__in=sample_id_q).values()
         context['pdx_info'] =pdx_info
+
+        # --- ADDING FILENAME DYNAMICS HERE ---
+        # Get a string representation of the patient for naming
+        patient_name = str(patient_id_q)
 
         #find pdxBiomarkers_info
         pdx_details_id=Pdx.objects.filter(sample_id__in=sample_id_q).\
@@ -261,7 +356,7 @@ class MutationTableView(FilteredSingleTableView):
         yaxis=dict(title="Expression values (in counts per million (CPM))")
         )
         if (len(fig_list)>0):
-            fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div')
+            fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div',filename=f"patient_{patient_id_q}_boxplot")
         else:
             fig_expression = []
        
@@ -300,6 +395,8 @@ class MutationTableView(FilteredSingleTableView):
         #id - sample_id(pdx_details)
         pdx_info = Pdx.objects.filter(sample = sample_id_q).values()
         context['pdx_info'] =pdx_info
+        # --- ADDING FILENAME DYNAMICS HERE ---
+        sample_str = str(sample_id_q)
 
         pdx_details_id=Pdx.objects.filter(sample_id=sample_id_q).\
         values_list("id",flat=True)
@@ -346,7 +443,7 @@ class MutationTableView(FilteredSingleTableView):
         yaxis=dict(title="Expression values (in counts per million (CPM))")
         )
         if fig_list:
-            fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div')
+            fig_expression = plot({"data": fig_list, "layout": layout}, output_type='div',filename=f"sample_{sample_id_q}_boxplot")
             context['fig_expression'] =   fig_expression
 
         return context
@@ -408,6 +505,8 @@ class MutationTableView(FilteredSingleTableView):
 
         context['drug_dosing_table'] = drug_dosing_table
         context['drug_dosing_info'] =drug_dosing_info
+        # --- DYNAMIC FILENAMES FOR EXPRESSION BOXPLOT & LINE PLOTS ---
+        pdx_id_q_str = str(pdx_details_id_q)
 
         '''
         Expressions boxplot 
@@ -426,7 +525,7 @@ class MutationTableView(FilteredSingleTableView):
             fig = px.box(d, color_discrete_sequence=px.colors.qualitative.Safe) # added by SK
             fig.update_layout(font=dict(family="Arial"), title='Boxplot of expression profile',xaxis_title='Sample ID',
                 yaxis_title="Expression values (in counts per million (CPM))",)
-            fig_expression = plot(fig,output_type='div')
+            fig_expression = plot(fig,output_type='div', filename=f"PDX_{pdx_id_q_str}_boxplot")
             context['fig_expression'] = fig_expression
             context['sample_id_str']=sample_id_str
 
@@ -443,7 +542,7 @@ class MutationTableView(FilteredSingleTableView):
             fig = px.line(df,x = "time", y ="volume",color_discrete_sequence=px.colors.qualitative.Safe, color="replicate",facet_col="drug",facet_col_wrap=2,width=1000,height=1000, labels={"time": "Time (days)", "volume": "Volume (mm\N{SUPERSCRIPT THREE})","replicate":"Replicates"},title="<b>Tumour volume data of  " +pdxID+"</b>")
             fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
             fig.update_layout(font=dict(family="Arial"), title={'y':0.98,'x':0.5,'xanchor': 'center','yanchor': 'top','font_color':"black"})
-            fig_expression2 = plot(fig, output_type="div")
+            fig_expression2 = plot(fig, output_type="div", filename=f"PDX_{pdxID}_tumor_volume_lineplot")
             context['fig_expression2'] = fig_expression2
         return context
 
@@ -605,8 +704,8 @@ def geneResult(request):
             go_process_n = get_go_process(gene_info)
             
             cnv_info = CnvCurated.objects.filter(gene_symbol = gene).values()
-            cnv_fig = process_cnv_to_fig_call(cnv_info, 250, (51-len(cnv_info))*len(cnv_info), True, 'gene')
-            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250)
+            cnv_fig = process_cnv_to_fig_call(cnv_info, 250, (51-len(cnv_info))*len(cnv_info), True, 'gene', filename=f"{gene}_cnv_heatmap")
+            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250,filename=f"{gene}_cnv_details")
             cnv_table=CnvTable(CnvCurated.objects.filter(gene_symbol = gene), prefix="1-")
 
             mutations_info = Mutation.objects.filter(gene_symbol = gene).values()
@@ -625,7 +724,7 @@ def geneResult(request):
                 exporter = TableExport(export_format, mutations_table)
                 return exporter.response("table.{}".format(export_format))
 
-            fig_expression,no_expression = getExpression(gene)
+            fig_expression,no_expression = getExpression(gene, filename=f"{gene}_expression_profile")
         
             context={
             'mutations_info':mutations_info,
@@ -641,7 +740,8 @@ def geneResult(request):
             'cnv_heatmap_2': cnv_fig_2,
             'active_tab': request.GET.get('active_tab', None),
             }
-            return render(request,'pdx/geneResult.html',context)
+            #return render(request,'pdx/geneResult.html',context)
+            return render_with_ajax_check(request, 'pdx/geneResult.html', context)
    
 
         elif( len(request.GET["gene"])!=0 and request.GET["cnv_call"]!='--Select CNV Calls--'):
@@ -673,8 +773,8 @@ def geneResult(request):
             num_samples = len(cnv_info.values_list('experiments_pdx_details_id', flat=True).distinct())
             width_calc = max(400, num_genes * 50)  # This becomes actual height (for y-axis/genes)
             height_calc = max(800, num_samples * 15)  # This becomes actual width (for x-axis/samples)
-            cnv_fig = process_cnv_to_fig_call(cnv_info, width_calc, height_calc, True, 'gene')
-            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, 1000, max(250, num_genes * 50))
+            cnv_fig = process_cnv_to_fig_call(cnv_info, width_calc, height_calc, True, 'gene', filename=f"{gene_q}_{cnv_call_q}_cnv_heatmap")
+            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, 1000, max(250, num_genes * 50), filename=f"{gene_q}_{cnv_call_q}_cnv_details")
 
             RequestConfig(request, paginate={"per_page": 150}).configure(cnv_table)
             export_format_cnv = request.GET.get("_exportcnv", None)
@@ -690,7 +790,7 @@ def geneResult(request):
                 exporter = TableExport(export_format, mutations_table)
                 return exporter.response("table.{}".format(export_format))
            
-            fig_expression, no_expression = getExpression(gene_q)
+            fig_expression, no_expression = getExpression(gene_q, filename=f"{gene_q}_expression_profile")
             
             context={
             'mutations_info':mutations_info,
@@ -707,7 +807,8 @@ def geneResult(request):
             'active_tab': request.GET.get('active_tab', None),
             }
 
-            return render(request,'pdx/geneResult.html',context)
+            #return render(request,'pdx/geneResult.html',context)
+            return render_with_ajax_check(request, 'pdx/geneResult.html', context)
         
         elif(len(request.GET["gene"])==0  ):
             #CNV only
@@ -732,8 +833,8 @@ def geneResult(request):
             num_samples = len(cnv_info.values_list('experiments_pdx_details_id', flat=True).distinct())
             width_calc = max(400, d_value * 50)  # This becomes actual height (for y-axis/genes)
             height_calc = max(800, num_samples * 15)  # This becomes actual width (for x-axis/samples)
-            cnv_fig = process_cnv_to_fig_call(cnv_info, width_calc, height_calc, True, 'gene')
-            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, 1000, max(250, d_value * 50))
+            cnv_fig = process_cnv_to_fig_call(cnv_info, width_calc, height_calc, True, 'gene', filename=f"{cnv_call_q}_cnv_heatmap")
+            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, 1000, max(250, d_value * 50),filename=f"{cnv_call_q}_cnv_details")
              
             RequestConfig(request, paginate={"per_page": 150}).configure(cnv_table)
             export_format_cnv = request.GET.get("_exportcnv", None)
@@ -748,7 +849,8 @@ def geneResult(request):
             'cnv_fig_2': cnv_fig_2,
             }
 
-            return render(request,'pdx/cnvResult.html',context)
+            #return render(request,'pdx/cnvResult.html',context)
+            return render_with_ajax_check(request, 'pdx/cnvResult.html', context)
 
     elif ('mutations' in request.GET ) :
         if ( len(request.GET["gene"])==0 and request.GET["mutations"]!='--Select Mutations--'):
@@ -778,7 +880,8 @@ def geneResult(request):
             'plot_filename': plot_name,
             'plot_path': f"pics/{plot_name}" if plot_name else ""
             }
-            return render(request,'pdx/mutationResult.html',context) 
+            #return render(request,'pdx/mutationResult.html',context) 
+            return render_with_ajax_check(request, 'pdx/mutationResult.html', context)
        
         elif (len(request.GET["gene"])!=0 and request.GET["mutations"]!='--Select Mutations--'):
             #both mutations + gene
@@ -800,8 +903,8 @@ def geneResult(request):
             
             # For this page: only use the CNV heatmap 
             cnv_info = CnvCurated.objects.filter(gene_symbol=gene_q).values()
-            cnv_fig = process_cnv_to_fig_call(cnv_info, 300, (58-len(cnv_info))*(len(cnv_info)), True, 'gene')
-            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250)
+            cnv_fig = process_cnv_to_fig_call(cnv_info, 300, (58-len(cnv_info))*(len(cnv_info)), True, 'gene', filename=f"{gene_q}_cnv_heatmap")
+            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250, filename=f"{gene_q}_cnv_details")
             
             RequestConfig(request, paginate={"per_page": 150}).configure(cnv_table)
             export_format_cnv = request.GET.get("_exportcnv", None)
@@ -815,7 +918,7 @@ def geneResult(request):
                 exporter = TableExport(export_format, mutations_table)
                 return exporter.response("table.{}".format(export_format))
 
-            fig_expression, no_expression = getExpression(gene_q)
+            fig_expression, no_expression = getExpression(gene_q, filename=f"{gene_q}_expression_profile")
 
             context={
             'mutations_info':mutations_info,
@@ -832,7 +935,8 @@ def geneResult(request):
             'active_tab': request.GET.get('active_tab', None),
             }
 
-            return render(request,'pdx/geneResult.html',context)
+            #return render(request,'pdx/geneResult.html',context)
+            return render_with_ajax_check(request, 'pdx/geneResult.html', context)
 
             
         elif (len(request.GET["gene"])!=0 and request.GET["mutations"]=='--Select Mutations--'):
@@ -846,8 +950,8 @@ def geneResult(request):
             go_process_n = get_go_process(gene_info)
             
             cnv_info = CnvCurated.objects.filter(gene_symbol = gene).values()
-            cnv_fig = process_cnv_to_fig_call(cnv_info, 300, (58-len(cnv_info))*(len(cnv_info)), True, 'gene')
-            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250)
+            cnv_fig = process_cnv_to_fig_call(cnv_info, 300, (58-len(cnv_info))*(len(cnv_info)), True, 'gene', filename=f"{gene}_cnv_heatmap")
+            cnv_fig_2 = process_cnv_to_fig_call_2(cnv_info, (58-len(cnv_info))*(len(cnv_info)+4), 250, filename=f"{gene}_cnv_details")
             #cnv_fig = process_cnv_to_fig(cnv_info, 280, (51-len(cnv_info))*len(cnv_info))
             cnv_table=CnvTable(CnvCurated.objects.filter(gene_symbol = gene), prefix="1-")
             
@@ -867,7 +971,7 @@ def geneResult(request):
                 exporter = TableExport(export_format, mutations_table)
                 return exporter.response("table.{}".format(export_format))
             
-            fig_expression, no_expression = getExpression(gene)
+            fig_expression, no_expression = getExpression(gene, filename=f"{gene}_expression_profile")
             context={
             'mutations_info':mutations_info,
             'cnv_table':cnv_table,
@@ -882,7 +986,8 @@ def geneResult(request):
             'cnv_heatmap_2': cnv_fig_2,
             'active_tab': request.GET.get('active_tab', None),
             }
-            return render(request,'pdx/geneResult.html',context)
+            #return render(request,'pdx/geneResult.html',context)
+            return render_with_ajax_check(request, 'pdx/geneResult.html', context)
         else:
             return render(request,'pdx/error.html')
 
@@ -1020,7 +1125,7 @@ def mutation_expression_default(mutations_info, mut_type):
 """
  
 
-def getExpression(gene):
+def getExpression(gene, filename="expression_profile"):
     heatmap_df= pd.DataFrame()
     fig_expression=''
     no_expression=''
@@ -1088,7 +1193,7 @@ def getExpression(gene):
         fig.update_xaxes(title_text="Biomarkers", row=1, col=1)
         fig.update_xaxes(title_text="Gene Expression (in counts per million (CPM))", row=1, col=2)
 
-        fig_expression = plot(fig,output_type='div')
+        fig_expression = plot(fig,output_type='div', filename=filename)
     else: 
         no_expression = ('No valid expression profile available for '+ gene)
     return fig_expression, no_expression
@@ -1533,7 +1638,7 @@ def draw_oncoprint(df_1, occur_mutation_ls, topplot, figsize, figtitle, change_l
 
 
 # Draw CNV Call figures
-def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby):
+def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby, filename="cnv_heatmap"):
     if len(cnv_info) == 0:
         return
 
@@ -1646,11 +1751,11 @@ def process_cnv_to_fig_call(cnv_info, width, height, reversed, searchby):
         """
     
     fig.update_xaxes(tickfont_family="Arial") # Change font to make the x-axis bolded
-    fig_expression = plot(fig,output_type='div')
+    fig_expression = plot(fig,output_type='div', filename=filename)
     #fig.write_image('cnv_plot_2.png')
     return fig_expression
 
-def process_cnv_to_fig_call_2(cnv_info, width, height):
+def process_cnv_to_fig_call_2(cnv_info, width, height, filename="cnv_heatmap_2"):
     if len(cnv_info) == 0:
         return
     sqlcomm = "select distinct(pdx_id) from pdx_details;" 
@@ -1683,11 +1788,11 @@ def process_cnv_to_fig_call_2(cnv_info, width, height):
     df_call_filled = df_call_filled.sort_index(axis=0, ascending = False)
     df_hover = df_hover.sort_index(axis=0, ascending = False)
     
-    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed = True)
+    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed = True, filename=filename)
     return fig_expression
 
 
-def process_cnv_to_fig_call_3(cnv_info):
+def process_cnv_to_fig_call_3(cnv_info, filename="target_genes_cnv_heatmap"):
     if len(cnv_info) == 0:
         return
     geneList=["AR", "TP53", "RB1", "ASCL1","KLK2","KLK3","CHGA","SYP","FOLH1","MYC","CHD7","EZH2",
@@ -1725,11 +1830,11 @@ def process_cnv_to_fig_call_3(cnv_info):
     df_call_filled = df_call_filled.sort_index(axis=1).sort_index(axis=0, ascending = False)
     df_hover = df_hover.sort_index(axis=1).sort_index(axis=0, ascending = False)
     
-    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, 810, 270, reversed = False)
+    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, 810, 270, reversed = False, filename=filename)
     return fig_expression
     
     
-def draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed):
+def draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed, filename="cnv_heatmap"):
     # Uppercase the Dataframe
     replace_dict = { 
         "homdel": "Homdel",
@@ -1795,7 +1900,7 @@ def draw_cnv_fig_call(df_call_filled, df_hover, width, height, reversed):
     fig = adjustHeatmapLayout(df_call_filled, fig)
     fig.update_yaxes(showgrid=False) 
     fig.update_xaxes(tickfont_family="Arial") # Change font to make the x-axis bolded
-    fig_expression = plot(fig,output_type='div')
+    fig_expression = plot(fig,output_type='div', filename=filename)
     return fig_expression
 
 def adjustHeatmapLayout(heatmap_df, fig):
@@ -2100,7 +2205,7 @@ class CustomView(TemplateView):
     
         
 
-def plot(fig, *args, **kwargs):
+def plot(fig, *args, filename="pdxAtlas_plot", **kwargs):
     try:
         # If passed a dict (common with plot({data, layout})), ensure layout.font is Arial
         if isinstance(fig, dict):
@@ -2146,4 +2251,26 @@ def plot(fig, *args, **kwargs):
             fig.update_yaxes(title_font=dict(family="Arial"), tickfont=dict(family="Arial"))
     except Exception:
         pass
+    # --- KEY FIX ---
+    # Never re-embed the ~3-4MB Plotly.js library inline for every single figure.
+    # Load it once from the CDN in the base template (right.html) instead, and
+    # tell every generated figure div to assume it's already present on the page.
+    #kwargs.setdefault('include_plotlyjs', False)
+    #kwargs.setdefault('config', {'displaylogo': False})
+    #return _plot(fig, *args, **kwargs)
+    # --- KEY FIX & CONFIGURATION ---
+    # 1. Never re-embed the ~3-4MB Plotly.js library inline
+    kwargs.setdefault('include_plotlyjs', False)
+    
+    # 2. Get the config dict if it exists, or create an empty one using setdefault
+    config = kwargs.setdefault('config', {})
+    
+    # 3. Use setdefault INSIDE the config dict to safely add our settings
+    config.setdefault('displaylogo', False)
+    
+    # 4. Safely set the filename download options
+    image_opts = config.setdefault('toImageButtonOptions', {})
+    image_opts['format'] = 'png'
+    image_opts['filename'] = filename
+
     return _plot(fig, *args, **kwargs)

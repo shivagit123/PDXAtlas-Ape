@@ -199,7 +199,8 @@
 <!-- Updated Remove/Confirm Button on Oct 13--> 
 <div class="row" >
     <div class="col-8">
-	     <div id="sampleFormContainer">
+	    <!--<div id="sampleFormContainer">-->
+	     <div id="sampleFormContainer" style="opacity: 0; transition: opacity 0.3s ease-in-out;">   
 
                 <!--<div class="alert alert-info alert-dismissible fade show" role="alert" style="display: block !important; opacity: 1 !important; visibility: visible !important; font-size: 15px; padding: 12px 20px; border-left: 5px solid #17a2b8;">
                 <strong><span style="font-size: 1.1em;">ℹ️</span> Quick Tip:</strong> Users can add or remove genes and samples from the listed features to customize the displayed plot.
@@ -228,7 +229,13 @@
                     {% csrf_token %}
                     <input type="hidden" name="jsonData" id="jsonData" >
                     <input type="hidden" name="plotType" id="plotType" value="{{ plotType|safe }}">  
-
+		    <!-- Loading indicator -->
+                    <div id="loadingIndicator" style="display: none; text-align: center; padding: 20px;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="sr-only">Loading...</span>
+                        </div>
+                        <div style="margin-top: 10px;">Processing your request...</div>
+                    </div>
                     <div class="row" id="geneForm">
                         <div class="col-6">
                           {% csrf_token %}
@@ -268,7 +275,7 @@
                     </div>
 
                 <br>
-                <button type="submit" name="removeSampleButton" class="btn btn-outline-primary" >Confirm</button>
+                <button type="submit" name="removeSampleButton" id="confirmButton" class="btn btn-outline-primary" >Confirm</button>
             </form>
              
        </div> <!--Colllapse show div -->
@@ -283,7 +290,8 @@
 <hr/>
 
 <!--Alert users if no match gene or no gene in the plotting list-->
-<div >
+
+<div id="errorContainer" style="opacity: 0; transition: opacity 0.3s ease-in-out;">
     {% if geneError %}
     <div class="alert alert-warning alert-dismissible fade show" role="alert">
         <strong>Gene Error:</strong> {{geneError}}
@@ -318,7 +326,8 @@
 
 
 <!--Present the plot-->
-<div class="c1 " id="no">
+<!--Present the plot-->
+<div class="c1 " id="no" style="opacity: 0; transition: opacity 0.3s ease-in-out;">
     
     {% if plotType == "cnvT" %}
     <div style="overflow: scroll;">
@@ -381,6 +390,69 @@
           
 </div>
 <br/><br/>
+{% block scripts %}
+<script type="text/javascript">
+    function submitForm(event) {
+        event.preventDefault();
+
+        var loadingIndicator = document.getElementById('loadingIndicator');
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'block';
+        }
+        var confirmButton = document.getElementById('confirmButton');
+        if (confirmButton) {
+            confirmButton.disabled = true;
+            confirmButton.innerHTML = 'Processing...';
+        }
+
+        $('#errorContainer').css('opacity', '0');
+        $('#no').css('opacity', '0');
+
+        setTimeout(function() {
+            document.forms['removeSampleForm'].submit();
+        }, 100);
+
+        return false;
+    }
+
+    $(document).ready(function() {
+        setTimeout(function() {
+            $('#sampleFormContainer').css('opacity', '1');
+        }, 150);
+
+        setTimeout(function() {
+            $('#no').css('opacity', '1');
+        }, 300);
+
+        setTimeout(function() {
+            $('#errorContainer').css('opacity', '1');
+        }, 450);
+    });
+
+    // Reset BEFORE this page freezes into bfcache.
+    function resetMutationCnvSpinner() {
+        var loadingIndicator = document.getElementById('loadingIndicator');
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'none';
+        }
+        var confirmButton = document.getElementById('confirmButton');
+        if (confirmButton) {
+            confirmButton.disabled = false;
+            confirmButton.innerHTML = 'Confirm';
+        }
+        $('#sampleFormContainer').css('opacity', '1');
+        $('#errorContainer').css('opacity', '1');
+        $('#no').css('opacity', '1');
+    }
+
+    window.addEventListener('pagehide', resetMutationCnvSpinner);
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            resetMutationCnvSpinner();
+        }
+    });
+</script>
 
 {% endblock %}
-
+{% endblock %}

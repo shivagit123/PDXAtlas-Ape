@@ -200,10 +200,19 @@ def graft_site_pie(graft_site_dict):
     sample_source_data() returns the dictionary for sample_source: count
     pir/donut chart 
 '''
-
+"""
 def sample_source_data(clinical):
     source_list= list(clinical.exclude(sample_source=None).values_list('sample_source', flat=True))
     source_dict = dict(Counter(source_list).most_common())
+    return source_dict
+"""
+def sample_source_data(clinical):
+    # 1. Get the raw list from the database
+    raw_list = list(clinical.exclude(sample_source=None).values_list('sample_source', flat=True))
+    # 2. Clean the strings: remove invisible spaces and capitalize the first letter
+    clean_list = [str(source).strip() for source in raw_list]
+    # 3. Count the newly cleaned list
+    source_dict = dict(Counter(clean_list).most_common())
     return source_dict
 
 def sample_source_pie(source_dict):

@@ -73,7 +73,8 @@
                 </div>
 
                 <div class="card-form" style="margin:20px">
-                    <form role="search" action="{% url 'gene_result' %}" method="get" id="genesearchform">
+
+                    <form role="search" action="{% url 'gene_result' %}" method="get" id="mutationsearchform">
                         <div class="row">
                             <div class="col" style="text-align: right;">
                                 Search by Mutations Type
@@ -110,62 +111,71 @@
 </div>
 
 {% endblock %}
-
 {% block scripts %}
 <script>
+    // 1. Tab Memory & Autocomplete Logic
     $(function() {
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
-            var tabId = $(e.target).attr('href');
-            localStorage.setItem('lastTab', tabId);
+            localStorage.setItem('lastTab', $(e.target).attr('href'));
         });
-    
         var lastTab = localStorage.getItem('lastTab');
-        if (lastTab) {
-            $('a[href="' + lastTab + '"]').tab('show');
-        }
-    });
-</script>
+        if (lastTab) $('a[href="' + lastTab + '"]').tab('show');
 
-<script> 
-    $(function() {
-        $("#genesearch").autocomplete({
-            source: "{% url 'search_by_gene' %}",
-            minLength: 1,
-        });
-
-        $("#genesearch2").autocomplete({
+        $("#genesearch, #genesearch2").autocomplete({
             source: "{% url 'search_by_gene' %}",
             minLength: 1,
         });
     });
-</script>
-<!-- NEW: Loading Spinner Script (Multi-Form Support) -->
-<script>
+
+    // 2. UNIFIED VALIDATION & LOADING SPINNER LOGIC
     document.addEventListener("DOMContentLoaded", function() {
         const loadingOverlay = document.getElementById("loading-overlay");
-
-        // Find ALL forms inside the search_window (in case you have multiple cards)
         const searchForms = document.querySelectorAll("#search_window form");
 
         searchForms.forEach(function(searchForm) {
-            searchForm.addEventListener("submit", function() {
-                // 1. Show the overlay
-                loadingOverlay.style.display = "flex";
+            searchForm.addEventListener("submit", function(e) {
+                
+                // --- SMART VALIDATION CHECK ---
+                const geneInput = searchForm.querySelector('input[name="gene"]');
+                const cnvSelect = searchForm.querySelector('select[name="cnv_call"]');
+                const mutSelect = searchForm.querySelector('select[name="mutations"]');
 
-                // 2. Find the specific submit button for the form that was just clicked
-                const submitBtn = searchForm.querySelector('input[type="submit"], button[type="submit"]');
-                if (submitBtn) {
-                    // Small delay ensures the form submits before disabling
-                    setTimeout(() => {
-                        submitBtn.disabled = true;
-                        submitBtn.value = "Searching...";
-                        submitBtn.innerText = "Searching...";
-                    }, 10);
+                let geneVal = geneInput ? geneInput.value.trim() : "";
+                let cnvVal = cnvSelect ? cnvSelect.value : "";
+                let mutVal = mutSelect ? mutSelect.value : "";
+
+                // Check if dropdowns are still on default placeholders
+                let isCNVDefault = (cnvVal === "" || cnvVal.includes("Select CNV"));
+                let isMutDefault = (mutVal === "" || mutVal.includes("Select Mutations"));
+
+                // If BOTH gene is empty AND dropdowns are default, block submission
+                if (geneVal === "" && isCNVDefault && isMutDefault) {
+                    e.preventDefault(); // Stop form submission
+                    
+                    // Hide spinner immediately
+                    if (loadingOverlay) loadingOverlay.style.display = "none";
+
+                    alert("Please enter a gene name or select a valid CNV / Mutation filter option before searching.");
+                    return false;
+                }
+                // -----------------------------
+
+                // If validation passes, show the loading overlay smoothly and let form submit naturally
+                if (loadingOverlay) {
+                    loadingOverlay.style.opacity = '1';
+                    loadingOverlay.style.display = "flex";
                 }
             });
         });
     });
-</script>
 
+    // 3. Browser Back-Button Handler (Resets state if user returns)
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+            const overlay = document.getElementById("loading-overlay");
+            if (overlay) overlay.style.display = "none";
+        }
+    });
+</script>
 {% endblock %}
 

@@ -6,7 +6,6 @@
 {% load crispy_forms_tags %}
 {% load django_tables2 %}
 
-
 {% block content %}
     <!-- <div class="container my-4" id="samples-overview-filter-container"> -->
     <div class='row'>
@@ -17,41 +16,90 @@
             <br>
             {% crispy filter.form filter.form.helper %}
             <a class="btn btn-outline-primary" href="{% export_url "csv" %}">Download csv</a>
-               
+
             <a class="btn btn-outline-primary" href="{% export_url "xlsx" %}">Download xlsx</a>
             <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
                 This table displays an overview of the database<br>
                 The table can be sorted by any field, simply by clicking on the column header
-    
+
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
-                
+
             </div>
-            <div id="table-section" style = "overflow:auto">
-           
-            {% render_table table %} 
+            
+            <!-- TABLE SECTION WITH AJAX WRAPPER -->
+            <div id="table-section" style="overflow:auto">
+                <div class="ajax-table-wrapper" data-table-name="browse_table">
+                    {% render_table table %}
+                </div>
             </div>
-           
+
         </div>
     </div>
-<!-- Added by SK to stop screen jump due to click on pagination on browse table section -->
+
 {% block scripts %}
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         // Initializes all tooltips on the page
-        $('[data-toggle="tooltip"]').tooltip();
-        // --- NEW: Auto-Scroll to Table on Pagination or Sorting ---
-        // Check if the URL contains 'page=' or 'sort='
-        if (window.location.search.includes('page=') || window.location.search.includes('sort=')) {
-            const tableSection = document.getElementById('table-section');
-            if (tableSection) {
-                // Smoothly scroll down to the table
-                tableSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+        if (typeof $ !== 'undefined' && $.fn.tooltip) {
+            $('[data-toggle="tooltip"]').tooltip();
         }
+
+        // --- UNIVERSAL AJAX TABLE SORTER & PAGINATION SWAPPER ---
+        document.addEventListener('click', function(e) {
+            var link = e.target.closest('th a') || e.target.closest('.pagination a');
+            if (!link) return;
+            
+            var href = link.getAttribute('href');
+            if (!href) return;
+            
+            var wrapper = link.closest('.ajax-table-wrapper');
+            if (!wrapper) return;
+
+            // Stop full page navigation
+            e.preventDefault();
+            e.stopPropagation();
+
+            var tableName = wrapper.dataset.tableName;
+            var currentTable = wrapper.querySelector('table');
+
+            // Dim table slightly for smooth visual feedback
+            if (currentTable) {
+                currentTable.style.opacity = '0.3';
+                currentTable.style.pointerEvents = 'none';
+                currentTable.style.transition = 'opacity 0.2s ease';
+            }
+
+            var fetchUrl = href.replace(/%0D|%0A|\r|\n/g, '');
+
+            // Fetch the updated table fragment from Django
+            fetch(fetchUrl, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-Target-Table': tableName
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.text();
+            })
+            .then(htmlFragment => {
+                // Swap old table with new sorted/paginated HTML fragment
+                wrapper.innerHTML = htmlFragment;
+                
+                // Quietly update browser history bar
+                window.history.pushState(null, '', fetchUrl);
+            })
+            .catch(error => {
+                console.error("Fragment fetch failed, falling back to reload.", error);
+                window.location.href = fetchUrl;
+            });
+        });
     });
 </script>
 {% endblock %}
-
 {% endblock %}
+
+
+

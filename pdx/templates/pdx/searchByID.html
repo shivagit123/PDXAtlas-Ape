@@ -8,7 +8,9 @@
 {% block content %}
 
 <!-- Full-Screen Loading Overlay (Hidden by default) -->
-<div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
+<!--<div id="loading-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);"> -->
+<!-- Full-Screen Loading Overlay -->
+<div id="loading-overlay" style="display: {% if pdx_info is not None %}flex{% else %}none{% endif %}; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(255, 255, 255, 0.85); z-index: 9999; flex-direction: column; justify-content: center; align-items: center; backdrop-filter: blur(3px);">
     <!-- Bootstrap Spinner -->
     <div class="spinner-border" style="width: 4rem; height: 4rem; color: #3987fc;" role="status">
         <span class="sr-only">Loading...</span>
@@ -17,6 +19,7 @@
     <h4 style="margin-top: 20px; color: #0f4392dd; font-weight: bold;">Searching Database & Compiling the results...</h4>
     <p style="color: #6c757d; font-size: 16px;">This process involves analyzing complex genetic data and may take a moment.</p>
 </div>
+
 
 
 <style>
@@ -363,7 +366,10 @@
                         <!--The table can be sorted by any field, simply by clicking on the column header-->
             
                     </div>
-                    {% render_table cnv_table %} 
+                     <!--  render the CNV table on this page, wrap it too: -->
+<div class="ajax-table-wrapper" data-table-name="cnvs">
+    {% render_table cnv_table %}
+</div>
                 </div>
                 
             </div>
@@ -643,7 +649,11 @@
                     </div>
                     <div>
             
-                        {% render_table table %}
+                        <!-- Wrap the render_table tag (it might be called 'table' or 'mutations_table' in this file) -->
+<div class="ajax-table-wrapper" data-table-name="mutations">
+    {% render_table table %} 
+   
+</div>
                     </div>
                     
                 </div>
@@ -691,10 +701,13 @@
                 <div class = 'col-8 md'>
                     <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
                         This table displays drug response data<br> qd->once daily; qwk->once weekly
-                        The table can be sorted by any field. However, please note that when you click on a column header to sort, there might be a brief delay
+                        Click any column header to sort.
 
                     </div>
-                    {% render_table drug_dosing_table %}
+                    <!-- ADDING THIS WRAPPER -->
+<div class="ajax-table-wrapper" data-table-name="drug_dosing">
+    {% render_table drug_dosing_table %}
+</div>
                     <div class="row">
                       <div class = 'col-8 md'>
                        
@@ -787,226 +800,298 @@
 
 {% endif %}
 
-{% endblock %}
-
-{% block scripts %}
+<!-- ========================================== -->
+<!-- 1. TAB MEMORY LOGIC (Keeps active tab on refresh) -->
+<!-- ========================================== -->
 <script>
-    // Wait for jQuery to be available
     (function() {
         function initTabs() {
             if (typeof jQuery === 'undefined') {
                 setTimeout(initTabs, 50);
                 return;
             }
-            
             var $ = jQuery;
-            
             $(document).ready(function() {
                 // Store active tab in localStorage when tab is shown
                 $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
                     var tabHref = $(this).attr('href');
                     localStorage.setItem('lastTab', tabHref);
                 });
-                
-                // Function to get URL parameter
+
                 function getURLParameter(name) {
                     var urlParams = new URLSearchParams(window.location.search);
                     return urlParams.get(name);
                 }
-                
-                // Restore tab on page load - only if active_tab is in URL
-                // For new searches (no active_tab), show default tab
+
+                // Restore tab on page load
                 var activeTabParam = getURLParameter('active_tab');
                 var tabToShow = null;
-                
+
                 if (activeTabParam) {
-                    // Only restore if active_tab is explicitly in URL
                     tabToShow = '#' + activeTabParam;
-                    // Also save to localStorage for future use
                     localStorage.setItem('lastTab', tabToShow);
                     
-                    // Debug: log tab restoration
-                    console.log('Restoring tab from URL parameter:', activeTabParam, '->', tabToShow);
-                    
-                    // Check if the tab is already active in HTML (set by server-side template)
                     var $targetTab = $('a[href="' + tabToShow + '"]');
                     var $targetPane = $(tabToShow);
-                    
-                    // Debug: log tab elements found
-                    console.log('Target tab element found:', $targetTab.length, 'Target pane found:', $targetPane.length);
-                    
-                    // Always switch to the tab specified in URL, unless it's the default tab
+
                     if (tabToShow && tabToShow !== '#pdx') {
-                        // Check if tab needs to be switched
                         var needsSwitch = false;
-                        if ($targetTab.length === 0 || $targetPane.length === 0) {
-                            console.warn('Tab elements not found for:', tabToShow);
-                        } else if (!$targetTab.hasClass('active') || !$targetPane.hasClass('active')) {
+                        if (!$targetTab.hasClass('active') || !$targetPane.hasClass('active')) {
                             needsSwitch = true;
                         }
-                        
+
                         if (needsSwitch) {
-                            // Remove active class from all tabs and panes first
                             $('.nav-link.active').removeClass('active').attr('aria-selected', 'false');
                             $('.tab-pane.active').removeClass('active show');
-                            
-                            // Activate the target tab
                             $targetTab.addClass('active').attr('aria-selected', 'true');
                             $targetPane.addClass('active show');
-                            
-                            console.log('Switched to tab:', tabToShow);
-                        } else {
-                            console.log('Tab already active:', tabToShow);
                         }
-                    } else {
-                        console.log('Tab is default tab (#pdx), skipping switch');
                     }
                 }
-                // If no active_tab in URL, don't restore from localStorage
-                // This ensures new searches show the default tab
-                
-                // Function to intercept sort link clicks
-                function setupSortLinkInterceptor() {
-                    // Remove any existing handlers to avoid duplicates
-                    $(document).off('click.sortTab', 'a[href*="sort"]');
-                    
-                    // Intercept clicks on sort links to preserve active tab
-                    $(document).on('click.sortTab', 'a[href*="sort"]', function(e) {
-                        var href = $(this).attr('href');
-                        if (!href) {
-                            return true; // Allow normal navigation
-                        }
-                        
-                        // Find which tab-pane contains this link
-                        var activeTab = null;
-                        var $clickedLink = $(this);
-                        
-                        // Method 1: Check the currently visible/active tab-pane FIRST (most reliable)
-                        var $activePane = $('.tab-pane.active.show');
-                        if ($activePane.length && $activePane.attr('id')) {
-                            activeTab = '#' + $activePane.attr('id');
-                            console.log('Method 1: Found active tab-pane:', activeTab);
-                        }
-                        
-                        // Method 2: If not found, check active nav-link
-                        if (!activeTab) {
-                            var $activeTabLink = $('.nav-link.active[data-toggle="tab"]');
-                            if ($activeTabLink.length) {
-                                activeTab = $activeTabLink.attr('href');
-                                console.log('Method 2: Found active nav-link:', activeTab);
-                            }
-                        }
-                        
-                        // Method 3: Traverse up the DOM to find the containing tab-pane
-                        if (!activeTab) {
-                            var $parentPane = $clickedLink.closest('.tab-pane');
-                            if ($parentPane.length && $parentPane.attr('id')) {
-                                activeTab = '#' + $parentPane.attr('id');
-                                console.log('Method 3: Found parent tab-pane:', activeTab);
-                            }
-                        }
-                        
-                        // Method 4: Check all tab-panes to see which one contains this link
-                        if (!activeTab) {
-                            var clickedElement = $clickedLink[0];
-                            $('.tab-pane').each(function() {
-                                var paneElement = this;
-                                if (paneElement.contains(clickedElement)) {
-                                    activeTab = '#' + $(paneElement).attr('id');
-                                    console.log('Method 4: Found containing tab-pane:', activeTab);
-                                    return false; // break the loop
-                                }
-                            });
-                        }
-                        
-                        // Method 5: Last resort - check localStorage (but only if we're not on a new search)
-                        if (!activeTab && getURLParameter('active_tab')) {
-                            activeTab = localStorage.getItem('lastTab');
-                            console.log('Method 5: Using localStorage:', activeTab);
-                        }
-                        
-                        // If we still don't have a tab, don't intercept
-                        if (!activeTab) {
-                            console.warn('Could not detect active tab for sort link, allowing default behavior');
-                            return true;
-                        }
-                        
-                        // Always intercept if we have a tab
-                        e.preventDefault();
-                        e.stopPropagation();
-                        e.stopImmediatePropagation();
-                        
-                        // Build new URL with active_tab parameter
-                        var currentUrl = new URL(window.location.href);
-                        var tabId = activeTab.substring(1); // Remove the # symbol
-                        
-                        console.log('Intercepting sort link. Current active tab:', activeTab, 'Tab ID:', tabId);
-                        console.log('Original href:', href);
-                        
-                        // Parse the sort link href to extract query parameters
-                        var sortParams = new URLSearchParams();
-                        
-                        // Handle different href formats
-                        if (href.indexOf('?') === 0) {
-                            // Relative query string starting with ?
-                            sortParams = new URLSearchParams(href.substring(1));
-                        } else if (href.indexOf('?') !== -1) {
-                            // URL with query string
-                            var qIndex = href.indexOf('?');
-                            sortParams = new URLSearchParams(href.substring(qIndex + 1));
-                        } else {
-                            // Try to parse as full URL
-                            try {
-                                var url = new URL(href, window.location.origin);
-                                url.searchParams.forEach(function(value, key) {
-                                    sortParams.set(key, value);
-                                });
-                            } catch(e) {
-                                // If parsing fails, try to extract from path
-                                var pathParts = href.split('?');
-                                if (pathParts.length > 1) {
-                                    sortParams = new URLSearchParams(pathParts[1]);
-                                }
-                            }
-                        }
-                        
-                        // Merge sort parameters into current URL, but preserve active_tab
-                        sortParams.forEach(function(value, key) {
-                            // Don't overwrite active_tab if it exists in sort params
-                            if (key !== 'active_tab') {
-                                currentUrl.searchParams.set(key, value);
-                            }
-                        });
-                        
-                        // Always set active_tab to the detected tab
-                        currentUrl.searchParams.set('active_tab', tabId);
-                        
-                        // Debug: log the URL being navigated to
-                        var finalUrl = currentUrl.pathname + currentUrl.search;
-                        console.log('Navigating to URL with active_tab:', tabId);
-                        console.log('Final URL:', finalUrl);
-                        
-                        // Navigate
-                        window.location.href = finalUrl;
-                        return false;
-                    });
-                }
-                
-                // Setup interceptor immediately
-                setupSortLinkInterceptor();
-                
-                // Also setup after a delay to catch dynamically loaded tables
-                setTimeout(function() {
-                    setupSortLinkInterceptor();
-                }, 500);
             });
         }
-        
-        // Start initialization
         initTabs();
     })();
 </script>
-<!-- NEW: Loading Spinner Script -->
+
+<!-- ========================================== -->
+<!-- UNIFIED SCRIPTS (Search Spinner + Plotly Wait + AJAX Sort) -->
+<!-- ========================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    
+    // ---------------------------------------------------------
+    // 0. ELEMENT DEFINITIONS & SAFE HIDE FUNCTION
+    // ---------------------------------------------------------
+    const loadingOverlay = document.getElementById("loading-overlay");
+    
+    function hideOverlay() {
+        if (loadingOverlay && loadingOverlay.style.display !== 'none') {
+            loadingOverlay.style.opacity = '0';
+            loadingOverlay.style.transition = 'opacity 0.4s ease';
+            setTimeout(() => {
+                loadingOverlay.style.display = 'none';
+            }, 400);
+        }
+    }
+
+    // Bulletproof failsafe: Guarantees the spinner disappears after 2 seconds max
+    const failsafeTimer = setTimeout(hideOverlay, 2000);
+
+    window.addEventListener('load', function() {
+        clearTimeout(failsafeTimer);
+        setTimeout(hideOverlay, 200);
+    });
+
+
+    // ---------------------------------------------------------
+    // 1. ORIGIN SEARCH SPINNER (Triggers on form submission)
+    // ---------------------------------------------------------
+    const searchForms = document.querySelectorAll("#search_window form");
+
+    searchForms.forEach(function(searchForm) {
+        searchForm.addEventListener("submit", function() {
+            if (!searchForm.checkValidity()) return;
+            if (loadingOverlay) {
+                loadingOverlay.style.opacity = '1';
+                loadingOverlay.style.display = "flex";
+            }
+            const submitBtn = searchForm.querySelector('input[type="submit"], button[type="submit"]');
+            if (submitBtn) {
+                setTimeout(() => {
+                    submitBtn.disabled = true;
+                    submitBtn.value = submitBtn.innerText = "Searching...";
+                }, 10);
+            }
+        });
+    });
+
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+            hideOverlay();
+            document.querySelectorAll("#search_window form input[type='submit'], #search_window form button[type='submit']").forEach(btn => {
+                btn.disabled = false;
+                btn.value = btn.innerText = "Search";
+            });
+        }
+    });
+
+
+    // ---------------------------------------------------------
+    // 2. AJAX TABLE SORTER (Fragment Swapper)
+    // ---------------------------------------------------------
+    document.addEventListener('click', function(e) {
+        var link = e.target.closest('th a') || e.target.closest('.pagination a');
+        if (!link) return;
+        
+        var href = link.getAttribute('href');
+        if (!href) return;
+        
+        var wrapper = link.closest('.ajax-table-wrapper');
+        if (!wrapper) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        var tableName = wrapper.dataset.tableName;
+        var currentTable = wrapper.querySelector('table');
+
+        if (currentTable) {
+            currentTable.style.opacity = '0.3';
+            currentTable.style.pointerEvents = 'none';
+            currentTable.style.transition = 'opacity 0.2s ease';
+        }
+
+        var fetchUrl = href.replace(/%0D|%0A|\r|\n/g, '');
+
+        fetch(fetchUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-Target-Table': tableName
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.text();
+        })
+        .then(htmlFragment => {
+            wrapper.innerHTML = htmlFragment;
+            window.history.pushState(null, '', fetchUrl);
+        })
+        .catch(error => {
+            console.error("Fragment fetch failed", error);
+            window.location.href = fetchUrl;
+        });
+    });
+});
+</script>
+
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- ========================================== -->
+<!-- 2. LOADING SPINNER SCRIPT -->
+<!-- ========================================== -->
+<!--
+<script>
+    window.addEventListener('load', function () {
+        const loadingOverlay = document.getElementById("loading-overlay");
+        if (loadingOverlay) {
+            setTimeout(function() {
+                loadingOverlay.style.display = "none";
+            }, 500);
+        }
+    });
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            const loadingOverlay = document.getElementById("loading-overlay");
+            if (loadingOverlay) {
+                loadingOverlay.style.display = "none";
+            }
+            const searchForm = document.querySelector("#search_window form");
+            if (searchForm) {
+                const submitBtn = searchForm.querySelector('input[type="submit"], button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.value = "Search";
+                    submitBtn.innerText = "Search";
+                }
+            }
+        }
+    });
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const searchForm = document.querySelector("#search_window form");
+        const loadingOverlay = document.getElementById("loading-overlay");
+
+        if (searchForm) {
+            searchForm.addEventListener("submit", function() {
+                loadingOverlay.style.display = "flex";
+                const submitBtn = searchForm.querySelector('input[type="submit"], button[type="submit"]');
+                if (submitBtn) {
+                    setTimeout(() => {
+                        submitBtn.disabled = true;
+                        submitBtn.value = "Searching...";
+                        submitBtn.innerText = "Searching...";
+                    }, 10);
+                }
+            });
+        }
+    });
+</script>
+-->
+<!-- ========================================== -->
+<!-- 3. NEW UNIVERSAL TABLE SORTER (Fragment Swapper) -->
+<!-- ========================================== -->
+<!--<script>
+document.addEventListener("DOMContentLoaded", function() {
+    console.log("Django HTMX-style Fragment Swapper Initialized");
+
+    document.addEventListener('click', function(e) {
+        var link = e.target.closest('th a') || e.target.closest('.pagination a');
+        if (!link) return;
+
+        var href = link.getAttribute('href');
+        if (!href) return;
+
+        var wrapper = link.closest('.ajax-table-wrapper');
+        if (!wrapper) return;
+
+        // KILL THE BROWSER PAGE RELOAD
+        e.preventDefault();
+        e.stopPropagation();
+
+        var tableName = wrapper.dataset.tableName;
+        var currentTable = wrapper.querySelector('table');
+
+        if (currentTable) {
+            currentTable.style.opacity = '0.3';
+            currentTable.style.pointerEvents = 'none';
+            currentTable.style.transition = 'opacity 0.2s ease';
+        }
+
+        var fetchUrl = href.replace(/%0D|%0A|\r|\n/g, '');
+
+        fetch(fetchUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest', 
+                'X-Target-Table': tableName           
+            }
+        })
+        .then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.text();
+        })
+        .then(function(htmlFragment) {
+            wrapper.innerHTML = htmlFragment;
+            window.history.pushState(null, '', fetchUrl);
+        })
+        .catch(function(error) {
+            console.error("Fragment fetch failed, falling back to reload.", error);
+            window.location.href = fetchUrl;
+        });
+    });
+});
+</script>
+-->
+<!-- THE CONTENT BLOCK ENDS HERE -->
+
+
+<!--
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         // Find the form generated by Crispy Forms inside the search_window div
@@ -1032,5 +1117,5 @@
         }
     });
 </script>
+-->
 
-{% endblock %}

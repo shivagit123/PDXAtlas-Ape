@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-225LZ73Q6F"></script>
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -89,7 +90,39 @@
     });
     </script>
     {% endblock %}
+<!--
+        This script is intentionally OUTSIDE block scripts.
+        Child templates (plotIndex.html, plot.html, etc.) each define
+        their own block scripts, which fully REPLACES this block's
+        contents rather than adding to it — so anything placed inside
+        the block above would silently not run on those pages.
+        Putting the bfcache reset here instead guarantees it runs on
+        every page site-wide, no matter what any child template does
+        with its own scripts block.
+    -->
+    <script>
+    (function () {
+        function resetUniversalLoadingOverlay() {
+            var loadingOverlay = document.getElementById('universal-loading-overlay');
+            if (loadingOverlay) {
+                loadingOverlay.style.display = 'none';
+            }
+        }
 
+        // Reset BEFORE this page is frozen into bfcache, so whatever gets
+        // cached is already in the "ready" state.
+        window.addEventListener('pagehide', resetUniversalLoadingOverlay);
+
+        // Backup reset when a page is restored FROM bfcache.
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                resetUniversalLoadingOverlay();
+            }
+        });
+    })();
+    </script>
+
+    
     {% include "footer.html" %}
     
 </body>
