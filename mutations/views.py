@@ -174,7 +174,7 @@ def getPdxExpressionSub(currentSample):
         hoverlabel=dict(align='left')
     )
    
-    div = opy.plot(figure, auto_open=False, output_type='div')
+    div = opy.plot(figure, auto_open=False, output_type='div',filename=f"expression_boxplot_{len(currentSample)}samples")
     return div
 
 def getexpressionDf(currentSamples, gList):
@@ -793,7 +793,7 @@ def plotHeatmapSample(data_markers,data_host,data_treat,annotations,currentSampl
     #Hiding the colorscale of AR types
     fig.data[0].showscale = False
     
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename=f"heatmap_wo_expression_{annotations}")
     return div
 
 
@@ -1140,7 +1140,7 @@ def plotBoxplot(df):
                             yaxis=dict(title_text="Expression values (in Counts per Million)", title_standoff=25),
                             hoverlabel=dict(align='left'))
    
-    div = opy.plot(figure, auto_open=False, output_type='div')
+    div = opy.plot(figure, auto_open=False, output_type='div',filename=f"gene_expression_boxplot_{len(df.columns)}genes")
     return div
 
 #Request is plotting heatmap. Initial selecting and processing data.
@@ -1197,7 +1197,7 @@ def plotHeatmapNoAr(samplesDf,currentSamples):
         yaxis_nticks=len(currentSamples),
         ) 
     fig = adjustHeatmapLayout(samplesDf, fig) 
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expression_only")
     return div
 
 def heatmapAll (gList, currentSamples, ar,currentHost,currentMarkers,currentTreatment):
@@ -1625,7 +1625,7 @@ def plotHeatmapAll(heatmap_df, arDf, pdxDf, treatmentDf, ar, currentSamples):
     fig.data[1].showscale = False
     
 
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expr_all_annotations")
     return div 
 
 def adjustHeatmapLayout(heatmap_df, fig):
@@ -1726,7 +1726,7 @@ def plotHeatmapTreat(heatmap_df, treatmentDf, ar, currentSamples):
         fig.update_layout( xaxis=dict(tickmode='linear',tickangle=45),yaxis=dict(title_text="Sample ID", title_standoff=25),yaxis_nticks=len(currentSamples))
         #Hiding the colorscale of AR types
         fig.data[0].showscale = False     
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expr_treatment")
     return div 
 
           
@@ -1809,7 +1809,7 @@ def plotHeatmapHost(heatmap_df, pdxDf, ar, currentSamples):
         fig.update_xaxes(title_text="Gene Expression ", row=1, col=1,tickmode='linear',tickangle=45, autorange=True)
         
         fig.data[0].showscale = False     
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expr_host")
     return div 
 
 #Initial processing data for heatmap with AR or sample types, or both of them. 
@@ -1897,9 +1897,9 @@ def plotHeatmapAr(currentSamples, gList, heatmap_df, arDf, ar):
             fig.update_xaxes(title_text="Biomarkers ", row=1, col=2,tickmode='linear',tickangle=45, autorange=True)
        
             fig.data[0].showscale = False
-            return opy.plot(fig, auto_open=False, output_type='div')
+            return opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expr_biomarkers")
        
-    div = opy.plot(fig, auto_open=False, output_type='div')
+    div = opy.plot(fig, auto_open=False, output_type='div', filename="heatmap_expr_biomarkers")
     return div
 
 
@@ -2718,7 +2718,8 @@ def mutation_plot(gList, currentSamples):
 
     # --- NEW: Generate a unique filename and save ---
     current_time = int(time.time())
-    unique_filename = f"mutation_plot_{current_time}.png"
+    #unique_filename = f"mutation_plot_{current_time}.png"
+    unique_filename = f"mutations_{len(gList)}genes_{len(currentSamples)}samples_{current_time}.png"
     filepath = f"static/pics/{unique_filename}"
 
     # Save perfectly sized web image
@@ -2772,11 +2773,11 @@ def cnv_plot(gList, currentSamples):
     df_hover = df_hover.sort_index(axis=1, ascending=True)
     df_hover = df_hover.sort_index(axis=0, ascending=False)
     
-    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, 810, 810, reversed = False)
+    fig_expression = draw_cnv_fig_call(df_call_filled, df_hover, 810, 810, reversed = False, filename=f"cnv_heatmap_{len(gList)}genes_{len(currentSamples)}samples")
     return fig_expression
 
 _orig_plot = opy.plot
-def _plot_times(fig, *args, **kwargs):
+def _plot_times(fig, *args,filename="plot_tool_chart", **kwargs):
     try:
         if hasattr(fig, "update_layout"):
             fig.update_layout(
@@ -2793,5 +2794,13 @@ def _plot_times(fig, *args, **kwargs):
             )
     except Exception:
         pass
+    # --- INJECT FILENAME INTO CONFIG ---
+    kwargs.setdefault('include_plotlyjs', True)
+    config = kwargs.setdefault('config', {})
+    config.setdefault('displaylogo', False)
+
+    image_opts = config.setdefault('toImageButtonOptions', {})
+    image_opts['format'] = 'png'
+    image_opts['filename'] = filename
     return _orig_plot(fig, *args, **kwargs)
 opy.plot = _plot_times

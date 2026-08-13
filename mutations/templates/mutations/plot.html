@@ -305,7 +305,12 @@
                         {% endif %}
                     </div>
                     <br/>
-                    
+                    <!--<div id="mainPlotSpinner" style="display: none; text-align: center; padding: 50px;">
+    <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status">
+        <span class="sr-only">Loading Plot...</span>
+    </div>
+    <h4 class="mt-3 text-muted">Generating your plot...</h4>
+		    </div>--> 
                     <div class="c1" id="plotContainer" style="overflow: scroll; opacity: 0; transition: opacity 0.3s ease-in-out;">
                         {% if plot %}
                         <div style="overflow: scroll;">
@@ -348,6 +353,7 @@
 
 {% block scripts %}
 <script type="text/javascript">
+
     // Form submission handler with loading indicators
     function submitForm(event) {
         event.preventDefault();
@@ -368,7 +374,6 @@
         
         return false;
     }
-
     // Form display logic based on plot type and annotations
     $(document).ready(function() {
         var plotT = "{{ plotType }}";
@@ -502,6 +507,45 @@
             };
         }
     });
+    // Reset the loading state BEFORE this page is frozen into bfcache.
+    // pagehide fires right as the browser navigates away — resetting here
+    // guarantees whatever gets cached is already the "ready" state, so
+    // pressing Back never shows a frozen "Processing..." spinner even if
+    // the pageshow handler below is delayed.
+    window.addEventListener('pagehide', function (event) {
+        var loadingIndicator = document.getElementById('loadingIndicator');
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'none';
+        }
+        var confirmButton = document.getElementById('confirmButton');
+        if (confirmButton) {
+            confirmButton.disabled = false;
+            confirmButton.innerHTML = 'Confirm';
+        }
+        $('#geneForm').css('opacity', '1');
+        $('#errorContainer').css('opacity', '1');
+        $('#plotContainer').css('opacity', '1');
+    });
+
+    // Restore normal UI when this page is loaded from the browser's
+    // back/forward cache (bfcache) — e.g. user hits Back after a submit.
+    // Kept as a backup in case pagehide's reset doesn't stick for any reason.
+    window.addEventListener('pageshow', function (event) {
+     if (event.persisted) {
+        var loadingIndicator = document.getElementById('loadingIndicator');
+        if (loadingIndicator) {
+            loadingIndicator.style.display = 'none';
+        }
+        var confirmButton = document.getElementById('confirmButton');
+        if (confirmButton) {
+            confirmButton.disabled = false;
+            confirmButton.innerHTML = 'Confirm';
+        }
+        $('#geneForm').css('opacity', '1');
+        $('#errorContainer').css('opacity', '1');
+        $('#plotContainer').css('opacity', '1');
+     }
+});
 </script>
 {% endblock %}
 

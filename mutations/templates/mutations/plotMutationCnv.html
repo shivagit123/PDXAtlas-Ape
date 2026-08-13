@@ -90,7 +90,7 @@
                         <hr style="color:grey">
 
                         <div id='sampleInput' class='formsampleID'>
-                            <h5>Input Sample ID list(one sample ID per line) </h5>
+                            <h5>Input Sample ID (one sample ID per line or leave blank to display all samples)</h5>
                             
                             <p />
 			    <textarea type="search" name="sampleIdSelect" style="height:230px;width:300px" class="inputSample" id="searchSample" placeholder="Enter sample IDs here...">156R
@@ -176,6 +176,30 @@
 
                                 return true;
                             }
+                            // Reset BEFORE this page freezes into bfcache — guarantees
+                            // whatever gets cached is already in the normal, ready state
+                            // (overlay hidden, submit button enabled with its original text)
+                            // rather than frozen mid-submit.
+                            function resetMutationCnvIndexSpinner() {
+                                var loadingOverlay = document.getElementById("loading-overlay");
+                                if (loadingOverlay) {
+                                    loadingOverlay.style.display = "none";
+                                }
+                                var submitBtn = document.querySelector('button[name="plot_mutation_cnv_result"]');
+                                if (submitBtn) {
+                                    submitBtn.disabled = false;
+                                    submitBtn.innerText = "Submit";
+                                }
+                            }
+
+                            window.addEventListener('pagehide', resetMutationCnvIndexSpinner);
+                            // Backup reset when restored FROM bfcache.
+                            window.addEventListener('pageshow', function (event) {
+                                if (event.persisted) {
+                                    resetMutationCnvIndexSpinner();
+                                }
+                            });
+                        			    
                         </script>
 
                         <button type="submit" name="plot_mutation_cnv_result" class="btn btn-outline-primary">Submit</button> &nbsp

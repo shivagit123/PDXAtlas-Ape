@@ -53,3 +53,4 @@ Thumbs.db
 
 # Remove .python-version from ignore list to allow it to be committed
 !.python-version 
+staticfiles/

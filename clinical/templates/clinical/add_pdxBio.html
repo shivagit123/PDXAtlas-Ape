@@ -16,7 +16,7 @@
             </div>
             {% else %}
             <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
-                This is only for testing. Please do not add any sensitive data!<br>
+                <strong>Notice:</strong> Data entry and submissions are currently disabled for this tool.<br>
             </div>
 
             <form method="post" action="">
@@ -38,7 +38,7 @@
                     </div>
                 {% endfor %}
                 </div>
-                <input type="submit" class="btn btn-outline-primary" value="Create">
+                <input type="submit" class="btn btn-outline-primary" value="Create" disabled style="cursor: not-allowed;">
             </form>
             {% endif %}
         </div>

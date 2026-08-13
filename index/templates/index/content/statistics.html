@@ -315,6 +315,32 @@
         }
     });
 </script>
+<script>
+    // Reset BOTH loading overlays BEFORE this page freezes into bfcache,
+    // and again as a backup if restored FROM bfcache. Without this, if a
+    // user navigates away from this page before the heavy Plotly charts
+    // finish rendering (before 'load' fires and hides these overlays),
+    // hitting Back restores the page exactly as it was frozen — spinner
+    // stuck visible — since 'load' only fires once, on the original visit,
+    // and never re-fires on a bfcache restore.
+    function resetStatisticsLoadingOverlays() {
+        var loadingOverlay = document.getElementById('loading-overlay');
+        if (loadingOverlay) {
+            loadingOverlay.style.display = 'none';
+        }
+        var loading = document.getElementById('loading');
+        if (loading) {
+            loading.style.display = 'none';
+        }
+    }
 
+    window.addEventListener('pagehide', resetStatisticsLoadingOverlays);
+
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            resetStatisticsLoadingOverlays();
+        }
+    });
+</script>
 {% endblock %}
 

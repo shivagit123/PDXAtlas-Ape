@@ -96,7 +96,10 @@ crispy_forms_tags %} {% load crispy_forms_filters %} {% load crispy_forms_tags
           >
             This table displays curated sequence variants.
           </div>
-          {% render_table mutations_table %}
+          <!-- Wrap the render_table tag -->
+<div class="ajax-table-wrapper" data-table-name="mutations">
+    {% render_table mutations_table %}
+</div>
         </div>
       </div>
     </div>
@@ -173,5 +176,181 @@ crispy_forms_tags %} {% load crispy_forms_filters %} {% load crispy_forms_tags
     </div>
   </div>
 </div>
+<div class="tab-pane fade {% if active_tab == 'expression' %}show active{% endif %}" id="expression" role="tabpanel" aria-labelledby="expression-tab">
+            <br>
+            {% if no_expression|length != 0 %}
+                <div class="alert alert-secondary alert-dismissible fade show text-center my-5" role="alert">
+                {{ no_expression }} <br>
+                </div>
+            {% else %}
+                <h3><b>  Expression profile of ' {{gene_str}} '</b></h3>
+                <div class="row">
+                    <div class = 'col-8 md border'>
+                        {{fig_expression| safe}}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<!-- DESTINATION LOADING OVERLAY -->
+<div id="result-loading-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.95); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.4s ease;">
+    <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;">
+        <span class="sr-only">Loading Data...</span>
+    </div>
+    <h4 class="mt-3 text-primary">Rendering Charts & Tables...</h4>
+</div>
+
+<!-- UNIVERSAL SCRIPTS (Table Sort + Plotly Spinner) -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    
+    // 1. PLOTLY-AWARE SPINNER LOGIC
+    const resultOverlay = document.getElementById("result-loading-overlay");
+    const maxWait = setTimeout(() => hideOverlay(resultOverlay), 8000);
+
+    function hideOverlay(overlay) {
+        if (overlay && overlay.style.display !== 'none') {
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 400);
+        }
+    }
+
+    window.addEventListener('load', function() {
+        const plotlyDivs = document.querySelectorAll('.plotly-graph-div');
+        if (plotlyDivs.length === 0) {
+            clearTimeout(maxWait);
+            hideOverlay(resultOverlay);
+            return;
+        }
+
+        let attempts = 0;
+        const plotCheck = setInterval(() => {
+            attempts++;
+            let allReady = true;
+            plotlyDivs.forEach(div => {
+                if (div.querySelectorAll('.svg-container').length === 0) allReady = false;
+            });
+
+            if (allReady || attempts > 20) {
+                clearInterval(plotCheck);
+                clearTimeout(maxWait);
+                hideOverlay(resultOverlay);
+            }
+        }, 250);
+    });
+
+    // 2. AJAX TABLE SORTER
+    document.addEventListener('click', function(e) {
+        var link = e.target.closest('th a') || e.target.closest('.pagination a');
+        if (!link) return;
+        var href = link.getAttribute('href');
+        if (!href) return;
+        var wrapper = link.closest('.ajax-table-wrapper');
+        if (!wrapper) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        var tableName = wrapper.dataset.tableName;
+        var currentTable = wrapper.querySelector('table');
+
+        if (currentTable) {
+            currentTable.style.opacity = '0.3';
+            currentTable.style.pointerEvents = 'none';
+            currentTable.style.transition = 'opacity 0.2s ease';
+        }
+
+        var fetchUrl = href.replace(/%0D|%0A|\r|\n/g, '');
+
+        fetch(fetchUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-Target-Table': tableName
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.text();
+        })
+        .then(htmlFragment => {
+            wrapper.innerHTML = htmlFragment;
+            window.history.pushState(null, '', fetchUrl);
+        })
+        .catch(error => {
+            console.error("Fragment fetch failed", error);
+            window.location.href = fetchUrl;
+        });
+    });
+});
+</script>
+
+
+
+<!-- PLACING THE SCRIPT INSIDE CONTENT GUARANTEES IT RENDERS -->
+<!-- ULTIMATE AJAX SORT & NEWLINE SCRUBBER -->
+<!-- <script>
+document.addEventListener("DOMContentLoaded", function() {
+    console.log("Django HTMX-style Fragment Swapper Initialized");
+
+    document.addEventListener('click', function(e) {
+        // 1. Did they click a table header link?
+        var link = e.target.closest('th a') || e.target.closest('.pagination a');
+        if (!link) return;
+
+        var href = link.getAttribute('href');
+        if (!href) return;
+
+        // 2. Is this link inside one of our specific table wrappers?
+        var wrapper = link.closest('.ajax-table-wrapper');
+        if (!wrapper) return;
+
+        // ==========================================
+        // CAUGHT! KILL THE BROWSER PAGE RELOAD
+        // ==========================================
+        e.preventDefault();
+        e.stopPropagation();
+
+        var tableName = wrapper.dataset.tableName; // "mutations" or "cnvs"
+        var currentTable = wrapper.querySelector('table');
+
+        // 3. Dim the table to show it's loading
+        if (currentTable) {
+            currentTable.style.opacity = '0.3';
+            currentTable.style.pointerEvents = 'none';
+            currentTable.style.transition = 'opacity 0.2s ease';
+        }
+
+        // Clean URL parameters
+        var fetchUrl = href.replace(/%0D|%0A|\r|\n/g, '');
+
+        // 4. Ask Django for ONLY the table HTML
+        fetch(fetchUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest', // Triggers our Python check
+                'X-Target-Table': tableName           // Tells Python which table we need
+            }
+        })
+        .then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.text();
+        })
+        .then(function(htmlFragment) {
+            // 5. Instantly swap the old table out for the new one!
+            wrapper.innerHTML = htmlFragment;
+
+            // Quietly update the URL bar so the user can copy/paste the link
+            window.history.pushState(null, '', fetchUrl);
+        })
+        .catch(function(error) {
+            console.error("Fragment fetch failed, falling back to reload.", error);
+            // Safe fallback: if AJAX fails, just reload normally
+            window.location.href = fetchUrl;
+        });
+    });
+});
+</script>
+-->
+<!-- THE CONTENT BLOCK ENDS HERE NOW -->
 
 {% endblock %}
